@@ -199,8 +199,14 @@ export default function NewProtoConfigurator() {
     deviceInfo?.layoutId === 1
   );
 
+  // 旋钮槽位：只有 0x0B 报 encoderCount>0 才探测（只读 READ_KEY，不写设备）。
+  // 探测成功就把这三个动作当作"额外槽位"，接在按键后面一起读 / 写 / 保存。
+  const [knobSlots, setKnobSlots] = useState(null); // null=未探测或不支持；数组=三个动作的 keyIdx
+  const knobCount = knobSlots ? knobSlots.length : 0;
+  const totalSlots = keyCount + knobCount;
+
   // ---- 核心状态 ----
-  const [keyConfigs, setKeyConfigs] = useState(() => createDefaultConfig(keyCount));
+  const [keyConfigs, setKeyConfigs] = useState(() => createDefaultConfig(totalSlots));
   const [selectedKey, setSelectedKey] = useState(0);
   const [copyAllOpen, setCopyAllOpen] = useState(false);
   // 桌面版里已配置的扩展动作（网页版拿不到 → 空对象）
@@ -231,6 +237,31 @@ export default function NewProtoConfigurator() {
   const isReadingRef = useRef(false); // 防重入: React 19 Strict Mode 会双重调用 useEffect
   const isSavingRef = useRef(false); // 防重入: 防止保存被并发调用
   const allLayerConfigsRef = useRef([]); // 缓存所有层的配置，首次连接时一次性读取
+
+  // 旋钮槽位探测（只读，不写设备）：设备报 encoderCount>0 时试两套候选序号
+  //   A: 接在按键后面 [keyCount, keyCount+1, keyCount+2]
+  //   B: 高位槽（与蓝牙款 16/17/18 一致）[0x10, 0x11, 0x12]
+  // 三个都能 READ_KEY 回来 → 认定这套就是旋钮的左转/按下/右转
+  useEffect(() => {
+    if (!encoderCount || knobSlots) return undefined;
+    let cancelled = false;
+    (async () => {
+      const handler = getNewHandler && getNewHandler();
+      if (!handler) return;
+      for (const scheme of [[keyCount, keyCount + 1, keyCount + 2], [0x10, 0x11, 0x12]]) {
+        try {
+          const ok = await handler.probeSlots(scheme);
+          if (cancelled) return;
+          console.log('[NewProto] 旋钮槽位探测 ' + scheme.join('/') + ' → ' + (ok ? '可用 ✓' : '不可用'));
+          if (ok) { setKnobSlots(scheme); return; }
+        } catch (e) {
+          console.warn('[NewProto] 旋钮槽位探测异常 ' + scheme.join('/') + ': ' + e.message);
+        }
+      }
+      if (!cancelled) console.warn('[NewProto] 旋钮槽位探测: 两套序号都不可用，本款旋钮暂不支持配置');
+    })();
+    return () => { cancelled = true; };
+  }, [encoderCount, keyCount, knobSlots]);
 
   // 键盘 tab 状态
   const [capturing, setCapturing] = useState(false);
@@ -265,7 +296,7 @@ export default function NewProtoConfigurator() {
 
   // ---- 初始化 / 自动读取 ----
   useEffect(() => {
-    setKeyConfigs(createDefaultConfig(keyCount));
+    setKeyConfigs(createDefaultConfig(totalSlots));
     setSelectedKey(0);
     setActiveTab(0);
   }, [keyCount]);
@@ -289,7 +320,7 @@ export default function NewProtoConfigurator() {
           allLayerConfigsRef.current = [];
           const allConfigs = [];
           for (let l = 0; l < lc; l++) {
-            const configs = await handler.readLayer(l, keyCount);
+            const configs = await handler.readLayer(l, totalSlots);
             allConfigs.push(configs);
           }
           allLayerConfigsRef.current = allConfigs;
@@ -441,7 +472,7 @@ export default function NewProtoConfigurator() {
       toast.loading(t('正在从键盘读取配置...'), { id: 'read' });
       const handler = getNewHandler();
       if (!handler) throw new Error('Protocol handler not available');
-      const configs = await handler.readLayer(currentLayer, keyCount);
+      const configs = await handler.readLayer(currentLayer, totalSlots);
       setKeyConfigs(configs);
       // 更新缓存
       const cached = [...allLayerConfigsRef.current];
@@ -532,7 +563,7 @@ export default function NewProtoConfigurator() {
       for (let l = totalLayers - 1; l >= 0; l -= 1) {
         // 防御：按设备实际键数补齐/截断，避免少写或多写
         const raw = cached[l];
-        const layerCfgs = Array.from({ length: keyCount }, (_, i) => (raw && raw[i]) || createDefaultConfig(1)[0]);
+        const layerCfgs = Array.from({ length: totalSlots }, (_, i) => (raw && raw[i]) || createDefaultConfig(1)[0]);
         if (totalLayers > 1) {
           toast.loading(t('正在保存第{layer}层...', { layer: l + 1 }), { id: 'save' });
         }
@@ -551,7 +582,7 @@ export default function NewProtoConfigurator() {
       for (let l = 0; l < totalLayers; l += 1) {
         let back = null;
         try {
-          back = await handler.readLayer(l, keyCount);
+          back = await handler.readLayer(l, totalSlots);
         } catch (err) {
           console.warn('[NewProto] 回读校验失败 层' + (l + 1) + ':', err.message);
           continue;
@@ -576,7 +607,7 @@ export default function NewProtoConfigurator() {
           if (m === 4) return 'multi|' + multi;
           return m + '|' + mod + '|' + keyCode + '|' + media;
         };
-        for (let i = 0; i < keyCount; i += 1) {
+        for (let i = 0; i < totalSlots; i += 1) {
           const a = want[i];
           const b = (back && back[i]);
           const sa = norm(a);
@@ -588,7 +619,7 @@ export default function NewProtoConfigurator() {
               ' got=' + JSON.stringify({ m: b?.mode, k: b?.keyCode, mod: b?.modifier, steps: (b?.macroSteps || []).length }));
           }
         }
-        console.log('[NewProto] 保存校验 层' + (l + 1) + ': ' + keyCount + ' 键中 ' + badKeys.length + ' 个不一致' +
+        console.log('[NewProto] 保存校验 层' + (l + 1) + ': ' + totalSlots + ' 槽位中 ' + badKeys.length + ' 个不一致' +
           (badKeys.length ? ' -> 键' + badKeys.join(', 键') : ' ✓'));
         if (badKeys.length) mismatchReport.push(t('第{layer}层：键{keys}', { layer: l + 1, keys: badKeys.join('、') }));
       }
@@ -656,7 +687,7 @@ export default function NewProtoConfigurator() {
   };
 
   const handleClearAll = () => {
-    const fresh = createDefaultConfig(keyCount);
+    const fresh = createDefaultConfig(totalSlots);
     setKeyConfigs(fresh);
     // 同步到层缓存，否则切到别的层再切回来，旧配置又冒出来
     const cached = [...allLayerConfigsRef.current];
@@ -690,22 +721,22 @@ export default function NewProtoConfigurator() {
       return;
     }
 
-    setKeyConfigs(createDefaultConfig(keyCount));
+    setKeyConfigs(createDefaultConfig(totalSlots));
     const handler = getNewHandler();
     if (!handler) return;
     try {
       setLoading(true);
       setLoadingAction('read');
       toast.loading(t('正在读取第{layer}层...', { layer: newLayer + 1 }), { id: 'layer-read' });
-      const configs = await handler.readLayer(newLayer, keyCount);
-      const padded = Array.from({ length: keyCount }, (_, i) => configs[i] || createDefaultConfig(1)[0]);
+      const configs = await handler.readLayer(newLayer, totalSlots);
+      const padded = Array.from({ length: totalSlots }, (_, i) => configs[i] || createDefaultConfig(1)[0]);
       const cache = [...allLayerConfigsRef.current];
       cache[newLayer] = padded;
       allLayerConfigsRef.current = cache;
       // 期间用户可能又切走了，只有仍停在这一层才更新界面
       if (layerSwitchRef.current === token) setKeyConfigs(padded);
       const filled = padded.filter((c) => c && c.mode).length;
-      console.log('[NewProto] 切换层补读 层' + (newLayer + 1) + ': ' + filled + '/' + keyCount + ' 键有内容');
+      console.log('[NewProto] 切换层补读 层' + (newLayer + 1) + ': ' + filled + '/' + totalSlots + ' 槽位有内容');
       toast.dismiss('layer-read');
     } catch (err) {
       console.warn('[NewProto] 切换层补读失败 层' + (newLayer + 1) + ':', err.message);
@@ -989,14 +1020,14 @@ export default function NewProtoConfigurator() {
     if (loaded.layers && Array.isArray(loaded.layers) && loaded.layers.length > 1) {
       // 多层配置: 恢复所有层
       const newCache = loaded.layers.map(layerCfgs =>
-        Array.from({ length: keyCount }, (_, i) => layerCfgs?.[i] || { ...defaultKey })
+        Array.from({ length: totalSlots }, (_, i) => layerCfgs?.[i] || { ...defaultKey })
       );
       allLayerConfigsRef.current = newCache;
       setKeyConfigs(newCache[currentLayer] || newCache[0]);
       toast.success(t('配置已加载 ({layers}层)', { layers: loaded.layers.length }));
     } else if (loaded.keyConfigs && Array.isArray(loaded.keyConfigs)) {
       // 单层配置: 只加载到当前层
-      const padded = Array.from({ length: keyCount }, (_, i) =>
+      const padded = Array.from({ length: totalSlots }, (_, i) =>
         loaded.keyConfigs[i] || { ...defaultKey }
       );
       setKeyConfigs(padded);
@@ -1042,7 +1073,7 @@ export default function NewProtoConfigurator() {
           </span>
           {encoderCount > 0 && (
             <span className="text-xs px-2 py-1 rounded-md bg-amber-50 border border-amber-200 text-amber-800 max-w-[520px] leading-snug">
-              {t('检测到 {n} 个旋钮：新协议页暂只配置 {k} 个按键，旋钮槽位还没接入（读写序号待确认）。', { n: encoderCount, k: keyCount })}
+              {t('检测到 {n} 个旋钮：正在探测槽位序号…探测不到时本页只能配置 {k} 个按键。', { n: encoderCount, k: keyCount })}
             </span>
           )}
           {layerCount > 1 && (
@@ -1104,7 +1135,7 @@ export default function NewProtoConfigurator() {
               )}
             </div>
             {(() => {
-              const renderKeyCard = (i, extraCls = '', compact = false) => {
+              const renderKeyCard = (i, extraCls = '', compact = false, label = '') => {
                 const isSel = selectedKey === i;
                 const display = getConfigDisplay(keyConfigs[i]);
                 return (
@@ -1123,7 +1154,7 @@ export default function NewProtoConfigurator() {
                     }`}
                     onClick={() => !loading && setSelectedKey(i)}>
                     <div className={`flex items-center justify-between ${compact ? 'mb-1' : 'mb-2'}`}>
-                      <span className={`${compact ? 'text-xs px-2 py-0.5' : 'text-base px-3 py-1'} font-bold rounded-full ${isSel ? 'bg-indigo-500 text-white' : 'bg-gray-100 text-gray-500'}`}>K{i + 1}</span>
+                      <span className={`${compact ? 'text-xs px-2 py-0.5' : 'text-base px-3 py-1'} font-bold rounded-full ${isSel ? 'bg-indigo-500 text-white' : 'bg-gray-100 text-gray-500'}`}>{label || 'K' + (i + 1)}</span>
                       {!compact && keyConfigs[i]?.mode > 0 && (
                         <span className={`text-sm px-2 py-0.5 rounded-full font-medium ${
                           keyConfigs[i].mode === KEY_MODE.MACRO ? 'bg-amber-100 text-amber-700' :
@@ -1156,14 +1187,38 @@ export default function NewProtoConfigurator() {
               // 4 键款(非方向键)是单排 4 个 —— 与实物一致；其余每行最多 3 个
               if (keyCount === 4) {
                 return (
-                  <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
-                    {Array.from({ length: keyCount }, (_, i) => renderKeyCard(i, '', true))}
+                  <div>
+                    <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
+                      {Array.from({ length: keyCount }, (_, i) => renderKeyCard(i, '', true))}
+                    </div>
+                  {knobCount > 0 && (
+                    <div className="mt-4 pt-4 border-t border-gray-100">
+                      <div className="text-sm font-bold text-gray-600 mb-2">
+                        {t('旋钮')} <span className="font-normal text-gray-400">（{t('左转 / 按下 / 右转')}）</span>
+                      </div>
+                      <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${knobCount}, minmax(0, 1fr))` }}>
+                        {knobSlots.map((slot, i) => renderKeyCard(keyCount + i, '', true, t(['左转', '按下', '右转'][i] || ('旋钮' + (i + 1)))))}
+                      </div>
+                    </div>
+                  )}
                   </div>
                 );
               }
               return (
-                <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${keyCount === 16 ? 4 : Math.min(keyCount, 3)}, minmax(0, 1fr))` }}>
-                  {Array.from({ length: keyCount }, (_, i) => renderKeyCard(i))}
+                <div>
+                  <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${keyCount === 16 ? 4 : Math.min(keyCount, 3)}, minmax(0, 1fr))` }}>
+                    {Array.from({ length: keyCount }, (_, i) => renderKeyCard(i))}
+                  </div>
+                  {knobCount > 0 && (
+                    <div className="mt-4 pt-4 border-t border-gray-100">
+                      <div className="text-sm font-bold text-gray-600 mb-2">
+                        {t('旋钮')} <span className="font-normal text-gray-400">（{t('左转 / 按下 / 右转')}）</span>
+                      </div>
+                      <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${knobCount}, minmax(0, 1fr))` }}>
+                        {knobSlots.map((slot, i) => renderKeyCard(keyCount + i, '', true, t(['左转', '按下', '右转'][i] || ('旋钮' + (i + 1)))))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })()}
@@ -1187,7 +1242,7 @@ export default function NewProtoConfigurator() {
             layers={allLayerConfigsRef.current}
             rgbMode={0}
             customColor={{ r: 0, g: 0, b: 0 }}
-            delays={Array(keyCount).fill(0)}
+            delays={Array(totalSlots).fill(0)}
             onLoadConfig={handleLoadConfig}
           />
         </div>
@@ -1622,7 +1677,7 @@ export default function NewProtoConfigurator() {
                   })()}
                   {/* 逐键颜色 */}
                   <div className="grid grid-cols-3 gap-3">
-                    {Array.from({ length: keyCount }, (_, i) => {
+                    {Array.from({ length: totalSlots }, (_, i) => {
                       const c = ledColors[i] || { r: 0, g: 0, b: 0 };
                       const hex = '#' + [c.r, c.g, c.b].map(v => v.toString(16).padStart(2, '0')).join('');
                       return (
