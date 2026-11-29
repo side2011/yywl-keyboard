@@ -591,6 +591,7 @@ const en = {
   '仍然保存': 'Save anyway',
   '本层宏数据较大（约 {n} 字节）。建议拔掉键盘再插上，然后点「读取键盘配置」确认宏是否真的保存住了（没保存住请减少宏步骤）。': 'This layer has a large amount of macro data (~{n} bytes). Please unplug and re-plug the keypad, then click "Read keypad config" to confirm the macros were actually stored (if not, reduce the macro steps).',
   '这是设备存储空间不足：宏数据太大，没能写进 Flash（拔掉线后会丢失）。请减少宏步骤、或删掉部分宏后再保存。': 'The device ran out of storage: the macro data is too large to be written to flash (it will be lost after unplugging). Reduce the macro steps or remove some macros, then save again.',
+  '检测到 {n} 个旋钮：新协议页暂只配置 {k} 个按键，旋钮槽位还没接入（读写序号待确认）。': 'Detected {n} knob(s): this page currently configures only the {k} keys — knob slots are not wired up yet (action indices pending confirmation).',
 };
 
 /**
