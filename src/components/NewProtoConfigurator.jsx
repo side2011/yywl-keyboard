@@ -188,7 +188,13 @@ export default function NewProtoConfigurator() {
   // 方向键款判定: 新协议方向键固件 0x0B 型号名字符串含 "Arrow" (与 C# 上位机一致);
   // 部分固件版本 0x0B 无型号名 (实测 dataLen=7), 此时用 layoutId=1 兜底识别 —
   // 实测方向键 keyCount=4/layerCount=1/layoutId=1/backlightType=1, 麦克风款 layoutId=5, 互不重叠
-  const isArrowKeys = deviceInfo?.keyCount === 4 && (
+  // 旋钮（编码器）数量：4+1 款会报 encoderCount=1
+  const encoderCount = Math.max(0, Math.min(deviceInfo?.encoderCount || 0, 8));
+  // 方向键款判定: 新协议方向键固件 0x0B 型号名字符串含 "Arrow"
+  // 兜底用 layoutId=1，但 **必须排除带旋钮的款**：
+  // 实测 4+1 旋钮款也是 keyCount=4 / layoutId=1 / encoderCount=1，之前被误判成方向键
+  // → 界面显示成方向键布局（K1 上、K2/K3/K4 一排），旋钮也没了。
+  const isArrowKeys = deviceInfo?.keyCount === 4 && encoderCount === 0 && (
     (typeof deviceInfo?.modelName === 'string' && /arrow/i.test(deviceInfo.modelName)) ||
     deviceInfo?.layoutId === 1
   );
@@ -1030,8 +1036,15 @@ export default function NewProtoConfigurator() {
           <div className={`w-2.5 h-2.5 rounded-full ${isConnected ? 'bg-green-500' : 'bg-red-500'}`} />
           <span className="text-base font-bold text-gray-800">{modelName ? t(modelName) : t('未知型号')}</span>
           <span className="text-sm px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-600 font-medium">
-            {isArrowKeys ? t('方向键') : `${keyCount} ${t('键')}`}
+            {isArrowKeys
+              ? t('方向键')
+              : `${keyCount} ${t('键')}${encoderCount > 0 ? ` + ${encoderCount} ${t('旋钮')}` : ''}`}
           </span>
+          {encoderCount > 0 && (
+            <span className="text-xs px-2 py-1 rounded-md bg-amber-50 border border-amber-200 text-amber-800 max-w-[520px] leading-snug">
+              {t('检测到 {n} 个旋钮：新协议页暂只配置 {k} 个按键，旋钮槽位还没接入（读写序号待确认）。', { n: encoderCount, k: keyCount })}
+            </span>
+          )}
           {layerCount > 1 && (
             <div className="flex items-center gap-1.5 ml-2">
               <span className="text-xs text-gray-500">{t('层')}:</span>
