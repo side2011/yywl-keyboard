@@ -20,7 +20,7 @@ check('仍保留 layoutId === 1 兜底', ui.includes('deviceInfo?.layoutId === 1
 check('徽标显示旋钮数量', ui.includes("` + ${encoderCount} ${t('旋钮')}`"));
 
 // ---- 3) 带旋钮时给提示（旋钮槽位未接入）----
-check('旋钮未接入有提示', ui.includes('检测到 {n} 个旋钮：新协议页暂只配置 {k} 个按键'));
+check('旋钮探测中/不支持时有提示', ui.includes('检测到 {n} 个旋钮：正在探测槽位序号'));
 
 // ---- 4) 用真实设备日志的 DEV_INFO 验证判定结果 ----
 // 设备 A（4+1 旋钮）: 0b 00 00 07 04 01 00 01 01 01 01  → keyCount=4 enc=1 layoutId=1
