@@ -1110,6 +1110,33 @@ export class NewProtocolHandler {
     }
   }
 
+  /**
+   * 只读探测：给一组候选 keyIdx，全部能 READ_KEY 回来才算"这组槽位存在"。
+   * 用于 4+1 旋钮款：0x0B 只报 encoderCount=1，不报三个动作的 keyIdx，
+   * 所以按候选方案试读（不写设备，安全）。
+   */
+  async probeSlots(indices) {
+    const hits = [];
+    for (const idx of indices) {
+      let ok = false;
+      try {
+        await this._sendPacket(CMD.READ_KEY, 0, idx, []);
+        const body = await this._waitFor(b => {
+          if (b[0] === CMD.READ_KEY && b[1] === 0 && b[2] === idx) return true;
+          if (b[0] === CMD.NAK) return true;
+          return false;
+        }, 800);
+        ok = body[0] === CMD.READ_KEY;
+      } catch {
+        ok = false;
+      }
+      hits.push(ok ? 1 : 0);
+      await this._drain(60);
+    }
+    console.log('[NewProto] probeSlots ' + indices.join('/') + ' → ' + hits.join(','));
+    return hits.every(Boolean);
+  }
+
   // ---- 保存层到 VM ----
   async saveLayer(layer) {
     await this._sendPacket(CMD.SAVE_LAYER, layer, 0xFF, []);
