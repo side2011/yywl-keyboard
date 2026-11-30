@@ -238,6 +238,14 @@ export default function NewProtoConfigurator() {
   const isSavingRef = useRef(false); // 防重入: 防止保存被并发调用
   const allLayerConfigsRef = useRef([]); // 缓存所有层的配置，首次连接时一次性读取
 
+  // 硬件确认（2026-11-30，型号 KB_4K_1E_D0_1L_P1_S1_B1）：
+  //   0x0B 返回 04 01 00 01 01 01 01 = K4 / E1 / D0 / L1 / P1 / S1 / B1
+  //   整层共 7 个功能位置：
+  //     0~3 = 物理按键 1~4
+  //     4   = 编码器一个方向（默认 音量减）
+  //     5   = 编码器另一个方向（默认 音量加）
+  //     6   = 编码器按下（默认 静音）
+  //   → 所以旋钮三段就是 keyCount+0 / +1 / +2，顺序为 左转 / 右转 / 按下
   // 旋钮槽位探测（只读，不写设备）：设备报 encoderCount>0 时试两套候选序号
   //   A: 接在按键后面 [keyCount, keyCount+1, keyCount+2]
   //   B: 高位槽（与蓝牙款 16/17/18 一致）[0x10, 0x11, 0x12]
@@ -1194,10 +1202,10 @@ export default function NewProtoConfigurator() {
                   {knobCount > 0 && (
                     <div className="mt-4 pt-4 border-t border-gray-100">
                       <div className="text-sm font-bold text-gray-600 mb-2">
-                        {t('旋钮')} <span className="font-normal text-gray-400">（{t('左转 / 按下 / 右转')}）</span>
+                        {t('旋钮')} <span className="font-normal text-gray-400">（{t('左转 / 右转 / 按下')}）</span>
                       </div>
                       <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${knobCount}, minmax(0, 1fr))` }}>
-                        {knobSlots.map((slot, i) => renderKeyCard(keyCount + i, '', true, t(['左转', '按下', '右转'][i] || ('旋钮' + (i + 1)))))}
+                        {knobSlots.map((slot, i) => renderKeyCard(keyCount + i, '', true, t(['左转', '右转', '按下'][i] || ('旋钮' + (i + 1)))))}
                       </div>
                     </div>
                   )}
@@ -1212,10 +1220,10 @@ export default function NewProtoConfigurator() {
                   {knobCount > 0 && (
                     <div className="mt-4 pt-4 border-t border-gray-100">
                       <div className="text-sm font-bold text-gray-600 mb-2">
-                        {t('旋钮')} <span className="font-normal text-gray-400">（{t('左转 / 按下 / 右转')}）</span>
+                        {t('旋钮')} <span className="font-normal text-gray-400">（{t('左转 / 右转 / 按下')}）</span>
                       </div>
                       <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${knobCount}, minmax(0, 1fr))` }}>
-                        {knobSlots.map((slot, i) => renderKeyCard(keyCount + i, '', true, t(['左转', '按下', '右转'][i] || ('旋钮' + (i + 1)))))}
+                        {knobSlots.map((slot, i) => renderKeyCard(keyCount + i, '', true, t(['左转', '右转', '按下'][i] || ('旋钮' + (i + 1)))))}
                       </div>
                     </div>
                   )}
