@@ -1100,9 +1100,10 @@ export default function NewProtoConfigurator() {
               ? t('方向键')
               : `${keyCount} ${t('键')}${encoderCount > 0 ? ` + ${encoderCount} ${t('旋钮')}` : ''}`}
           </span>
-          {encoderCount > 0 && (
+          {/* 只有"探测结束仍未找到旋钮槽位"才提示；探测中/成功后都不显示 */}
+          {encoderCount > 0 && slotsResolved && !knobSlots && (
             <span className="text-xs px-2 py-1 rounded-md bg-amber-50 border border-amber-200 text-amber-800 max-w-[520px] leading-snug">
-              {t('检测到 {n} 个旋钮：正在探测槽位序号…探测不到时本页只能配置 {k} 个按键。', { n: encoderCount, k: keyCount })}
+              {t('检测到 {n} 个旋钮，但槽位序号和预期不符（试过 {a} 和 {b}），本页只能配置 {k} 个按键。', { n: encoderCount, k: keyCount, a: `${keyCount}~${keyCount + 2}`, b: '0x10~0x12' })}
             </span>
           )}
           {layerCount > 1 && (
