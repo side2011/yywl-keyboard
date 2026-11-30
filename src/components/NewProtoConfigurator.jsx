@@ -202,8 +202,19 @@ export default function NewProtoConfigurator() {
   // 旋钮槽位：只有 0x0B 报 encoderCount>0 才探测（只读 READ_KEY，不写设备）。
   // 探测成功就把这三个动作当作"额外槽位"，接在按键后面一起读 / 写 / 保存。
   const [knobSlots, setKnobSlots] = useState(null); // null=未探测或不支持；数组=三个动作的 keyIdx
+  // 探测是否已完成：没完成前先别读配置，否则只按 keyCount 读，旋钮三段永远读不出来
+  const [slotsResolved, setSlotsResolved] = useState(false);
+  // 显示顺序（用户要求）：左转 / 按下 / 右转
+  // 设备槽位（硬件确认）：4=一个旋转方向(音量减=左转) 5=另一个方向(音量加=右转) 6=按下(静音)
+  //   → 左转=offset0(槽4)  按下=offset2(槽6)  右转=offset1(槽5)
+  const KNOB_DISPLAY = [
+    { offset: 0, label: '左转' },
+    { offset: 2, label: '按下' },
+    { offset: 1, label: '右转' },
+  ];
   const knobCount = knobSlots ? knobSlots.length : 0;
   const totalSlots = keyCount + knobCount;
+  const slotsReady = encoderCount === 0 || slotsResolved; // 可以开始读配置了吗
 
   // ---- 核心状态 ----
   const [keyConfigs, setKeyConfigs] = useState(() => createDefaultConfig(totalSlots));
@@ -261,12 +272,17 @@ export default function NewProtoConfigurator() {
           const ok = await handler.probeSlots(scheme);
           if (cancelled) return;
           console.log('[NewProto] 旋钮槽位探测 ' + scheme.join('/') + ' → ' + (ok ? '可用 ✓' : '不可用'));
-          if (ok) { setKnobSlots(scheme); return; }
+          if (ok) {
+            setKnobSlots(scheme);
+            setSlotsResolved(true);
+            return;
+          }
         } catch (e) {
           console.warn('[NewProto] 旋钮槽位探测异常 ' + scheme.join('/') + ': ' + e.message);
         }
       }
       if (!cancelled) console.warn('[NewProto] 旋钮槽位探测: 两套序号都不可用，本款旋钮暂不支持配置');
+      if (!cancelled) setSlotsResolved(true);
     })();
     return () => { cancelled = true; };
   }, [encoderCount, keyCount, knobSlots]);
@@ -307,11 +323,16 @@ export default function NewProtoConfigurator() {
     setKeyConfigs(createDefaultConfig(totalSlots));
     setSelectedKey(0);
     setActiveTab(0);
-  }, [keyCount]);
+  }, [keyCount, knobCount]);
 
   useEffect(() => {
     if (!device || !device.opened) { setIsConnected(false); return; }
     setIsConnected(true);
+    // 带旋钮的款：等旋钮槽位探测完成再读，否则按 keyCount 读，旋钮三段读不到
+    if (!slotsReady) {
+      console.log('[NewProto] 等待旋钮槽位探测完成后再读取配置...');
+      return;
+    }
     if (deviceInfo) {
       // 首次连接: 一次性读取所有层配置
       (async () => {
@@ -369,7 +390,7 @@ export default function NewProtoConfigurator() {
         }
       }
     }
-  }, [device, deviceInfo]);
+  }, [device, deviceInfo, slotsReady, totalSlots]);
 
   useEffect(() => {
     if (!device) {
@@ -1196,37 +1217,37 @@ export default function NewProtoConfigurator() {
               if (keyCount === 4) {
                 return (
                   <div>
-                    <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
-                      {Array.from({ length: keyCount }, (_, i) => renderKeyCard(i, '', true))}
-                    </div>
-                  {knobCount > 0 && (
-                    <div className="mt-4 pt-4 border-t border-gray-100">
-                      <div className="text-sm font-bold text-gray-600 mb-2">
-                        {t('旋钮')} <span className="font-normal text-gray-400">（{t('左转 / 右转 / 按下')}）</span>
+                    {knobCount > 0 && (
+                    <div className="mb-4 pb-4 border-b border-gray-100">
+                      <div className="text-sm font-bold text-gray-600 mb-2 text-center">
+                        {t('旋钮')} <span className="font-normal text-gray-400">（{t('左转 / 按下 / 右转')}）</span>
                       </div>
-                      <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${knobCount}, minmax(0, 1fr))` }}>
-                        {knobSlots.map((slot, i) => renderKeyCard(keyCount + i, '', true, t(['左转', '右转', '按下'][i] || ('旋钮' + (i + 1)))))}
+                      <div className="grid gap-2 max-w-[360px] mx-auto" style={{ gridTemplateColumns: `repeat(${knobCount}, minmax(0, 1fr))` }}>
+                        {KNOB_DISPLAY.slice(0, knobCount).map((d) => renderKeyCard(keyCount + d.offset, '', true, t(d.label)))}
                       </div>
                     </div>
                   )}
+                    <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}>
+                      {Array.from({ length: keyCount }, (_, i) => renderKeyCard(i, '', true))}
+                    </div>
                   </div>
                 );
               }
               return (
                 <div>
-                  <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${keyCount === 16 ? 4 : Math.min(keyCount, 3)}, minmax(0, 1fr))` }}>
-                    {Array.from({ length: keyCount }, (_, i) => renderKeyCard(i))}
-                  </div>
                   {knobCount > 0 && (
-                    <div className="mt-4 pt-4 border-t border-gray-100">
-                      <div className="text-sm font-bold text-gray-600 mb-2">
-                        {t('旋钮')} <span className="font-normal text-gray-400">（{t('左转 / 右转 / 按下')}）</span>
+                    <div className="mb-4 pb-4 border-b border-gray-100">
+                      <div className="text-sm font-bold text-gray-600 mb-2 text-center">
+                        {t('旋钮')} <span className="font-normal text-gray-400">（{t('左转 / 按下 / 右转')}）</span>
                       </div>
-                      <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${knobCount}, minmax(0, 1fr))` }}>
-                        {knobSlots.map((slot, i) => renderKeyCard(keyCount + i, '', true, t(['左转', '右转', '按下'][i] || ('旋钮' + (i + 1)))))}
+                      <div className="grid gap-2 max-w-[360px] mx-auto" style={{ gridTemplateColumns: `repeat(${knobCount}, minmax(0, 1fr))` }}>
+                        {KNOB_DISPLAY.slice(0, knobCount).map((d) => renderKeyCard(keyCount + d.offset, '', false, t(d.label)))}
                       </div>
                     </div>
                   )}
+                  <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${keyCount === 16 ? 4 : Math.min(keyCount, 3)}, minmax(0, 1fr))` }}>
+                    {Array.from({ length: keyCount }, (_, i) => renderKeyCard(i))}
+                  </div>
                 </div>
               );
             })()}
