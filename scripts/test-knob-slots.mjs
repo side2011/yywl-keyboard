@@ -39,19 +39,34 @@ check('延时数组用 totalSlots', ui.includes('delays={Array(totalSlots).fill(
 // ---- 4) 渲染：旋钮三张卡（左转/按下/右转）----
 check('renderKeyCard 支持自定义标签', ui.includes("const renderKeyCard = (i, extraCls = '', compact = false, label = '') => {"));
 check('标签回退 K{i+1}', ui.includes("{label || 'K' + (i + 1)}"));
-check('旋钮卡片按左转/右转/按下命名', ui.includes("t(['左转', '右转', '按下'][i]"));
+check('旋钮卡片用 KNOB_DISPLAY 渲染', ui.includes('KNOB_DISPLAY.slice(0, knobCount).map((d) => renderKeyCard(keyCount + d.offset'));
 
 // ---- 4.1) 硬件确认的槽位顺序：4=左转 5=右转 6=按下 ----
-check('旋钮标签顺序为 左转/右转/按下', ui.includes("['左转', '右转', '按下'][i]"));
-check('面板标题为 左转 / 右转 / 按下', ui.includes("t('左转 / 右转 / 按下')"));
+check('显示顺序为 左转/按下/右转（KNOB_DISPLAY）', ui.includes("KNOB_DISPLAY = [") && ui.includes("{ offset: 0, label: '左转' }") && ui.includes("{ offset: 2, label: '按下' }") && ui.includes("{ offset: 1, label: '右转' }"));
+check('面板标题为 左转 / 按下 / 右转', ui.includes("t('左转 / 按下 / 右转')"));
 check('注释记录了硬件确认的功能位置 0~6', ui.includes('0~3 = 物理按键 1~4') && ui.includes('4   = 编码器一个方向'));
 check('注释记录了 0x0B 原始字节', ui.includes('0x0B 返回 04 01 00 01 01 01 01'));
 
 // 槽位顺序：index = keyCount + 0/1/2 → 左转/右转/按下
-const slotLabel = (i) => ['左转', '右转', '按下'][i];
+const KNOB = [{offset:0,label:'左转'},{offset:2,label:'按下'},{offset:1,label:'右转'}];
+const slotLabel = (i) => KNOB[i].label;
 check('槽位 4 → 左转', slotLabel(0) === '左转');
-check('槽位 5 → 右转', slotLabel(1) === '右转');
-check('槽位 6 → 按下', slotLabel(2) === '按下');
+check('槽位 6 → 按下（第2张卡）', slotLabel(1) === '按下');
+check('槽位 5 → 右转（第3张卡）', slotLabel(2) === '右转');
+
+// ---- 4.2) 旋钮放在按键上方 ----
+const fourBranch = ui.slice(ui.indexOf('if (keyCount === 4) {'), ui.indexOf('if (keyCount === 4) {') + 1200);
+check('4 键分支里旋钮块在按键网格之前', fourBranch.indexOf('mb-4 pb-4 border-b') < fourBranch.indexOf('repeat(4, minmax(0, 1fr))'));
+check('旋钮块标题居中', fourBranch.includes('mb-2 text-center'));
+
+// ---- 4.3) 自动读取必须等探测完成 ----
+check('有 slotsResolved 标记', ui.includes('const [slotsResolved, setSlotsResolved] = useState(false);'));
+check('slotsReady 计算', ui.includes('const slotsReady = encoderCount === 0 || slotsResolved;'));
+check('自动读取在未就绪时直接返回', ui.includes('等待旋钮槽位探测完成后再读取配置'));
+check('自动读取 deps 含 slotsReady/totalSlots', ui.includes('}, [device, deviceInfo, slotsReady, totalSlots]);'));
+check('探测成功时置 slotsResolved', /setKnobSlots\(scheme\);\s*\n\s*setSlotsResolved\(true\);/.test(ui));
+check('探测失败也置 slotsResolved', ui.includes("if (!cancelled) setSlotsResolved(true);"));
+check('初始化 effect 依赖 knobCount', ui.includes('}, [keyCount, knobCount]);'));
 
 // ---- 5) 英文 ----
 const i18n = readFileSync('src/i18n.js', 'utf8');
