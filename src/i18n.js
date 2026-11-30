@@ -596,6 +596,7 @@ const en = {
   '右转': 'Turn right',
   '左转 / 按下 / 右转': 'Left / press / right',
   '检测到 {n} 个旋钮：正在探测槽位序号…探测不到时本页只能配置 {k} 个按键。': 'Detected {n} knob(s): probing slot indices now — if probing fails, this page can only configure the {k} keys.',
+  '左转 / 右转 / 按下': 'Left / right / press',
 };
 
 /**
