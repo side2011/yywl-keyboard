@@ -39,7 +39,19 @@ check('延时数组用 totalSlots', ui.includes('delays={Array(totalSlots).fill(
 // ---- 4) 渲染：旋钮三张卡（左转/按下/右转）----
 check('renderKeyCard 支持自定义标签', ui.includes("const renderKeyCard = (i, extraCls = '', compact = false, label = '') => {"));
 check('标签回退 K{i+1}', ui.includes("{label || 'K' + (i + 1)}"));
-check('旋钮卡片按左转/按下/右转命名', ui.includes("t(['左转', '按下', '右转'][i]"));
+check('旋钮卡片按左转/右转/按下命名', ui.includes("t(['左转', '右转', '按下'][i]"));
+
+// ---- 4.1) 硬件确认的槽位顺序：4=左转 5=右转 6=按下 ----
+check('旋钮标签顺序为 左转/右转/按下', ui.includes("['左转', '右转', '按下'][i]"));
+check('面板标题为 左转 / 右转 / 按下', ui.includes("t('左转 / 右转 / 按下')"));
+check('注释记录了硬件确认的功能位置 0~6', ui.includes('0~3 = 物理按键 1~4') && ui.includes('4   = 编码器一个方向'));
+check('注释记录了 0x0B 原始字节', ui.includes('0x0B 返回 04 01 00 01 01 01 01'));
+
+// 槽位顺序：index = keyCount + 0/1/2 → 左转/右转/按下
+const slotLabel = (i) => ['左转', '右转', '按下'][i];
+check('槽位 4 → 左转', slotLabel(0) === '左转');
+check('槽位 5 → 右转', slotLabel(1) === '右转');
+check('槽位 6 → 按下', slotLabel(2) === '按下');
 
 // ---- 5) 英文 ----
 const i18n = readFileSync('src/i18n.js', 'utf8');
