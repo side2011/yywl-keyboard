@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { useDevice } from '../context/DeviceContext.jsx';
 import { useKeyDragSwap, swapItems } from '../services/key-drag-swap.js';
 import { allLayersEmpty } from '../services/config-empty.js';
+import { normSlotConfig } from '../services/config-compare.js';
 import { estimateMacroUsage } from '../services/new-protocol.js';
 import { useLang } from '../context/LanguageContext.jsx';
 import {
@@ -464,7 +465,19 @@ export default function NewProtoConfigurator() {
   const updateConfig = useCallback((partial) => {
     setKeyConfigs(prev => {
       const n = [...prev];
-      n[selectedKey] = { ...n[selectedKey], ...partial };
+      const old = n[selectedKey] || {};
+      // 切换模式时把不属于新模式的动作字段清掉（宏步骤/多键列表保留，切回来不丢）
+      if (partial.mode !== undefined && partial.mode !== old.mode) {
+        n[selectedKey] = {
+          ...old,
+          keyCode: 0, modifier: 0,
+          mouseButton: 0, mouseX: 0, mouseY: 0, mouseScroll: 0,
+          mediaCode: null,
+          ...partial,
+        };
+      } else {
+        n[selectedKey] = { ...old, ...partial };
+      }
       // 同步到缓存
       const cached = [...allLayerConfigsRef.current];
       cached[currentLayer] = n;
@@ -619,23 +632,9 @@ export default function NewProtoConfigurator() {
         const want = Array.isArray(cached[l]) ? cached[l] : [];
         const badKeys = [];
         // 按模式比较：宏/多键只看步骤数；空配置等价（mode0 == mode1 全零）
-        const norm = (c) => {
-          const cfg = c || {};
-          const m = cfg.mode || 0;
-          const steps = Array.isArray(cfg.macroSteps) ? cfg.macroSteps.length : 0;
-          const multi = Array.isArray(cfg.multiKeys) ? cfg.multiKeys.length : 0;
-          const keyCode = cfg.keyCode || 0;
-          const mod = cfg.modifier || 0;
-          const media = (cfg.mediaCode && cfg.mediaCode[1]) || 0;
-          // 空配置：未设置，或"清空后的记录"（mode1 且无修饰无键）
-          if (m === 0) return 'empty';
-          if (m === 1 && !keyCode && !mod) return 'empty';
-          if (m === 4 && !multi) return 'empty';
-          // 宏但一步都没有 = 空配置（保存时会被清掉），校验时不能算"不一致"
-          if (m === 5) return steps ? 'macro|' + steps : 'empty';
-          if (m === 4) return 'multi|' + multi;
-          return m + '|' + mod + '|' + keyCode + '|' + media;
-        };
+        // 指纹见 services/config-compare.js：
+        // 只比较该模式真正写进设备的字段，避免旧模式残留字段（如 mediaCode）造成误报
+        const norm = normSlotConfig;
         for (let i = 0; i < totalSlots; i += 1) {
           const a = want[i];
           const b = (back && back[i]);
