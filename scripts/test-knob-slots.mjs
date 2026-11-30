@@ -68,6 +68,11 @@ check('探测成功时置 slotsResolved', /setKnobSlots\(scheme\);\s*\n\s*setSlo
 check('探测失败也置 slotsResolved', ui.includes("if (!cancelled) setSlotsResolved(true);"));
 check('初始化 effect 依赖 knobCount', ui.includes('}, [keyCount, knobCount]);'));
 
+// ---- 4.4) 提示只在"探测结束且没找到"时显示 ----
+check('提示条件含 slotsResolved && !knobSlots', ui.includes('encoderCount > 0 && slotsResolved && !knobSlots && ('));
+check('探测中不再显示黄条（旧文案已移除）', !ui.includes('正在探测槽位序号…'));
+check('失败提示说明了试过的两套序号', ui.includes('槽位序号和预期不符'));
+
 // ---- 5) 英文 ----
 const i18n = readFileSync('src/i18n.js', 'utf8');
 check('英文：左转', i18n.includes("'左转': 'Turn left'"));
