@@ -19,6 +19,19 @@ check('鼠标动作不算空（新字段）', isCfgEmpty({ mode: 3, mouseButton:
 check('鼠标动作不算空（旧对象字段）', isCfgEmpty({ mode: 3, mouse: { btn: 1 } }) === false);
 check('多键合一有步骤不算空', isCfgEmpty({ mode: 4, multiKeys: [{ keyCode: 4 }] }) === false);
 check('多键合一全是空槽仍算空', isCfgEmpty({ mode: 4, multiKeys: [{ keyCode: 0 }, null] }) === true);
+// 宏：只配了宏的键必须算"已设置"，否则「保存到键盘」会被空配置守卫拦下来
+// （客户实测：K1 录了 9 步宏，点保存弹「还没有设置任何按键」）
+check('宏有步骤不算空（9 步：键+延时混合）', isCfgEmpty({ mode: 5, macroSteps: [
+  { action: 1, keyCode: 0x57 }, { action: 4, delay: 496 },
+  { action: 1, keyCode: 0x57 }, { action: 4, delay: 496 },
+  { action: 1, keyCode: 0x57 }, { action: 4, delay: 1159 },
+] }) === false);
+check('宏只有按下的步骤不算空', isCfgEmpty({ mode: 5, macroSteps: [{ action: 1, keyCode: 4 }] }) === false);
+check('宏只有延时（delay>0）不算空', isCfgEmpty({ mode: 5, macroSteps: [{ action: 4, delay: 300 }] }) === false);
+check('宏步骤全是空对象仍算空', isCfgEmpty({ mode: 5, macroSteps: [{}, null] }) === true);
+check('宏步骤为空数组仍算空', isCfgEmpty({ mode: 5, macroSteps: [] }) === true);
+check('纯延时型按键不算空', isCfgEmpty({ mode: 6, delay: 120 }) === false);
+check('延时为 0 仍算空', isCfgEmpty({ mode: 6, delay: 0 }) === true);
 check('全部清除后的整层是空', allCfgEmpty([{ mode: 0 }, { mode: 1, keyCode: 0, modifier: 0 }, null]) === true);
 check('有一个按键就不算空', allCfgEmpty([{ mode: 0 }, { mode: 1, keyCode: 12 }]) === false);
 check('多层都空 → true', allLayersEmpty([[{ mode: 0 }], [null]]) === true);
