@@ -18,6 +18,15 @@ export function isCfgEmpty(cfg) {
   if (m && (m.btn || m.mod || m.wheel || m.behavior)) return false;
   // 多键合一：只要有一步真正选了键/修饰键就不算空
   if (Array.isArray(cfg.multiKeys) && cfg.multiKeys.some((k) => k && (k.keyCode || k.mask))) return false;
+  // 宏：有真正的步骤就不算空。
+  //   ⚠ 之前漏了这一段 → 只配了宏的键被当成"没设置"，
+  //     点「保存到键盘」会弹「还没有设置任何按键」，宏根本存不进去。
+  //   判定：按下的步骤看 keyCode，延时步骤看 delay > 0；空对象不算。
+  if (Array.isArray(cfg.macroSteps) && cfg.macroSteps.some((st) => st && (st.keyCode || (st.delay && st.delay > 0)))) {
+    return false;
+  }
+  // 纯延时型按键（部分协议 mode=6 只有一个延时值）也算已设置
+  if (cfg.delay && cfg.delay > 0) return false;
   return true;
 }
 
