@@ -37,7 +37,7 @@ export function getConfigs(key) {
 /**
  * 新增配置
  */
-export function addConfig({ configName, keyboardId, modelKey, keyConfigs, rgbMode, customColor, delays, extra }) {
+export function addConfig({ configName, keyboardId, modelKey, keyConfigs, rgbMode, rgbMode2, customColor, customColor2, delays, extra }) {
   const all = getAll();
   // 检查同名
   if (all.some(c => c.configName === configName && scopeKeyOf(c) === (modelKey || keyboardId))) {
@@ -52,7 +52,10 @@ export function addConfig({ configName, keyboardId, modelKey, keyConfigs, rgbMod
     modelKey: modelKey || keyboardId,
     keyConfigs,
     rgbMode: rgbMode ?? 0,
+    // 双区灯光的第二路（3 键高配版等）：漏存会导致"第二个灯光模式"读回来永远是关闭
+    rgbMode2: rgbMode2 ?? 0,
     customColor: customColor ?? { r: 255, g: 255, b: 255 },
+    customColor2: customColor2 ?? { r: 255, g: 255, b: 255 },
     delays: delays ?? [],
     extra: extra ?? null,
     createdAt: new Date().toISOString(),
@@ -65,7 +68,7 @@ export function addConfig({ configName, keyboardId, modelKey, keyConfigs, rgbMod
 /**
  * 更新配置
  */
-export function updateConfig(id, { configName, keyboardId, modelKey, keyConfigs, rgbMode, customColor, delays, extra }) {
+export function updateConfig(id, { configName, keyboardId, modelKey, keyConfigs, rgbMode, rgbMode2, customColor, customColor2, delays, extra }) {
   const all = getAll();
   // 检查同名（排除自身）
   if (all.some(c => c.configName === configName && scopeKeyOf(c) === (modelKey || keyboardId) && c.id !== id)) {
@@ -73,7 +76,7 @@ export function updateConfig(id, { configName, keyboardId, modelKey, keyConfigs,
   }
   const idx = all.findIndex(c => c.id === id);
   if (idx === -1) throw new Error('配置不存在');
-  all[idx] = { ...all[idx], configName, keyboardId, modelKey: modelKey || all[idx].modelKey || keyboardId, keyConfigs, rgbMode, customColor, delays, extra: extra ?? all[idx].extra ?? null };
+  all[idx] = { ...all[idx], configName, keyboardId, modelKey: modelKey || all[idx].modelKey || keyboardId, keyConfigs, rgbMode, rgbMode2: rgbMode2 ?? all[idx].rgbMode2 ?? 0, customColor, customColor2: customColor2 ?? all[idx].customColor2 ?? { r: 255, g: 255, b: 255 }, delays, extra: extra ?? all[idx].extra ?? null };
   saveAll(all);
   return all[idx];
 }
