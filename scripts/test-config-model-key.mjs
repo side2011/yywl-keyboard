@@ -38,7 +38,9 @@ check('getModelKey 新协议仍生成 nK(-En-Lm)', qc.includes('const parts = [`
 
 // ---- 版本号 ----
 const pkg = JSON.parse(readFileSync('quick-config/package.json', 'utf8'));
-check('quick-config 版本号 = 1.1.17', pkg.version === '1.1.17', pkg.version);
+// 版本号只要不低于 1.1.17 即可（后续 1.1.18~1.1.22 都在这个版本之上继续修问题）
+const vnum = String(pkg.version).split('.').map(Number);
+check('quick-config 版本号 >= 1.1.17', vnum[0] > 1 || (vnum[0] === 1 && (vnum[1] > 1 || (vnum[1] === 1 && vnum[2] >= 17))), pkg.version);
 
 console.log(`\n结果: ${pass} 通过 / ${fail} 失败`);
 process.exit(fail ? 1 : 0);
