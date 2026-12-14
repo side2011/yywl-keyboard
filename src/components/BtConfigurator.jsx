@@ -148,6 +148,29 @@ export default function BtConfigurator() {
   const knobManualKey = `bt-knob-manual6:${modelId || 'bt'}-${keyCount}k${knobCount}r`;
   const isKnobSwapManual = () => { try { return localStorage.getItem(knobManualKey) === '1'; } catch { return false; } };
 
+  // 对调切换后，已读取的内容立刻按新映射重排：把该旋钮"左/右"两格内容互换。
+  // 不这么做的话，客户勾了开关界面还是旧顺序，必须重新读取才生效。
+  const reorderKnobInMemory = (knobIdx) => {
+    const swapOne = (arr) => {
+      if (!Array.isArray(arr)) return arr;
+      const next = [...arr];
+      const a = keyCount + knobIdx * 3;
+      const b = a + 2;
+      if (a < next.length && b < next.length) {
+        const t = next[a];
+        next[a] = next[b];
+        next[b] = t;
+      }
+      return next;
+    };
+    setKeyConfigs((prev) => swapOne(prev));
+    const layers = [...layerConfigsRef.current];
+    if (layers.length) {
+      layers[currentLayer] = swapOne(layers[currentLayer] || []);
+      layerConfigsRef.current = layers;
+    }
+  };
+
   const toggleKnobSwap = (n, next) => {
     try { localStorage.setItem(knobManualKey, '1'); } catch { /* 忽略 */ }
     const arr = [...knobSwap];
@@ -155,6 +178,7 @@ export default function BtConfigurator() {
     arr[n] = next;
     setKnobSwap(arr);
     try { localStorage.setItem(knobSwapKey, JSON.stringify(arr)); } catch { /* 忽略 */ }
+    reorderKnobInMemory(n);   // 界面立即重排（3 2 1 → 1 2 3）
     toast.success(next ? t('已把旋钮 {n} 左右对调，请点「保存到键盘」后重新读取确认', { n: n + 1 }) : t('旋钮 {n} 已恢复默认顺序（未对调）', { n: n + 1 }), { id: 'knob-swap' });
   }
 
@@ -209,7 +233,8 @@ export default function BtConfigurator() {
         setKnobCalib((prev) => (prev ? { ...prev, status: 'waiting', msg: t('检测到「按下」了，请只转动一格（不要按下）') } : prev));
         return;
       }
-      const swapped = slotHit === 2; // 物理左转执行的是第 3 个槽位（右）→ 需要把标签对调
+      const swapped = slotHit === 2; // 物理左转执行的是第 3 个槽位（右）→ 需要把窗口顺序对调
+      const wasSwapped = !!(knobSwap && knobSwap[knobIdx]);
       const arr = [...(knobSwap || [])];
       while (arr.length <= knobIdx) arr.push(false);
       arr[knobIdx] = swapped;
@@ -218,6 +243,8 @@ export default function BtConfigurator() {
         localStorage.setItem(knobManualKey, '1');
         localStorage.setItem(knobSwapKey, JSON.stringify(arr));
       } catch { /* 忽略 */ }
+      // 校准结果立即生效到界面：该旋钮的左/右两格内容互换
+      if (swapped !== wasSwapped) reorderKnobInMemory(knobIdx);
       console.log('[BtKnob] 校准结果 knob=' + (knobIdx + 1) + ' 命中槽位=' + slotHit + ' → 对调=' + swapped);
       setKnobCalib({ knob: knobIdx, slots, status: 'done', msg: swapped
         ? t('校准完成：检测到左转执行的是「右」槽位，已把标签对调')
@@ -368,21 +395,16 @@ export default function BtConfigurator() {
   // 槽位标签：按键 K1..KN + 旋钮1左/中/右 …
   // 「左右对调」勾上时只把「左/右」两个标签互换（中不变），配置本身不搬家，
   // 这样勾选/取消时页面上的内容不会跳来跳去。
-  // 旋钮单个位置（左/中/右）的显示标签：勾了「左右对调」就把左右两个字换过来。
-  // 旋钮卡片（上面那排虚线框）以前是写死的 [左,中,右]，所以勾选/校准后页面没有任何变化。
-  const knobPosLabel = (knobIdx, k) => {
-    const swapped = !!(knobSwap && knobSwap[knobIdx]);
-    return ['左', '中', '右'][swapped ? 2 - k : k];
-  };
+  // 旋钮单个位置的标签：界面已经按"物理顺序"排列（对调由读写映射负责），
+  // 所以这里固定是 左 / 中 / 右，不需要再翻标签。
+  const knobPosLabel = (knobIdx, k) => ['左', '中', '右'][k];
 
   const slotLabel = (i) => {
     if (i < keyCount) return `K${i + 1}`;
     const rel = i - keyCount;
     const kn = Math.floor(rel / 3) + 1;
     const k = rel % 3;
-    const swapped = !!(knobSwap && knobSwap[kn - 1]);
-    const pos = ['左', '中', '右'][swapped ? 2 - k : k];
-    return `旋钮${kn}${pos}`;
+    return `旋钮${kn}${['左', '中', '右'][k]}`;
   };
 
   const currentConfig = keyConfigs[selectedKey] || createDefaultConfig();
@@ -657,7 +679,9 @@ export default function BtConfigurator() {
         const ui = new Array(totalSlots);
         // 不再按对调搬动配置：界面槽位 = 设备槽位（1:1）。
         // 「左右对调」只改显示标签，避免勾选/取消时客户已录入的配置在页面上"搬家"。
-        for (let i = 0; i < totalSlots; i += 1) ui[i] = padded[i];
+        // 按对调把设备槽位映射到界面槽位：界面始终按"物理方向"排列（左→右）。
+        // 客户要求：校准/勾选后界面内容要跟着变成正确顺序（例如 3 2 1 → 1 2 3）。
+        for (let i = 0; i < totalSlots; i += 1) ui[mapSlot(i)] = padded[i];
         allLayers.push(ui);
       }
       layerConfigsRef.current = allLayers;
@@ -803,7 +827,7 @@ export default function BtConfigurator() {
         const cfgs = cached[l] || [];
         for (let i = 0; i < totalSlots; i++) {
           const cfg = cfgs[i];
-          const devSlot = i; // 1:1 写入（对调只体现在标签上）
+          const devSlot = mapSlot(i); // 界面（物理顺序）→ 设备槽位
           if (cfg && cfg.mode === MODE.DELAY && !handler.isV10) {
             // 旧固件：延时必须在"读回来的原记录"上改（QT 就是这么做的），
             // 否则设备只更新延时那两个字节，模式和组数不变 → 延时永远存不住
@@ -910,7 +934,7 @@ export default function BtConfigurator() {
         try {
           const raw = await handler.readLayer(l, totalSlots);
           back = new Array(totalSlots);
-          for (let i = 0; i < totalSlots; i += 1) back[i] = raw[i] || createDefaultConfig();
+          for (let i = 0; i < totalSlots; i += 1) back[mapSlot(i)] = raw[i] || createDefaultConfig();
         } catch {
           continue; // 读不回来就先不判失败，避免误报
         }
@@ -1392,12 +1416,12 @@ export default function BtConfigurator() {
             {knobCount > 0 && (
               <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between gap-3 flex-wrap">
                 <div className="text-[11px] text-gray-500 leading-snug">
-                  {t('转左边却执行右转的动作？打开这个开关即可对调')}
+                  {t('转左边却执行右转的动作？打开这个开关，界面顺序会跟着对调')}
                 </div>
                 <div className="flex items-center gap-3 flex-wrap">
                   {Array.from({ length: knobCount }, (_, n) => (
                     <div key={n} className="flex items-center gap-2">
-                      <label className="flex items-center gap-1.5 cursor-pointer select-none" title={t('只改显示标签，不动页面上的配置；按型号记住')}>
+                      <label className="flex items-center gap-1.5 cursor-pointer select-none" title={t('勾选后界面顺序会按物理方向重排；按型号记住')}>
                         <input
                           type="checkbox"
                           checked={!!knobSwap[n]}
