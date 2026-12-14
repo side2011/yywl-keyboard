@@ -597,6 +597,16 @@ const en = {
   '左转 / 按下 / 右转': 'Left / press / right',
   '左转 / 右转 / 按下': 'Left / right / press',
   '检测到 {n} 个旋钮，但槽位序号和预期不符（试过 {a} 和 {b}），本页只能配置 {k} 个按键。': 'Detected {n} knob(s), but the slot indices differ from expectation (tried {a} and {b}); this page can only configure the {k} keys.',
+  '点击修改这个按键': 'Click to change this key',
+  '改键中：点击下方按键，会把第 {n} 步换成这个键': 'Replacing: click a key below to replace step {n} with it',
+  '取消改键': 'Cancel replacing',
+  '改键中…': 'Replacing…',
+  '插入「按住 {k}」步骤（宏里配合后面的普通键使用）': 'Insert a “hold {k}” step (use together with the following key)',
+  '插入「松开 {k}」步骤': 'Insert a “release {k}” step',
+  '点击步骤可选中（"插入延时"会插到它后面）；点击步骤里的按键名可直接改键': 'Click a step to select it (“Insert delay” goes after it); click the key name inside a step to change it',
+  '点击步骤可选中（“插入延时”会插到它后面）；点击步骤里的按键名可直接改键': 'Click a step to select it (“Insert delay” goes after it); click the key name inside a step to change it',
+  '按住': 'Hold',
+  '松开': 'Release',
 };
 
 /**
