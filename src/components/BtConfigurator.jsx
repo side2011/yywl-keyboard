@@ -161,7 +161,117 @@ export default function BtConfigurator() {
 ;
   // UI 槽位 ↔ 设备槽位（对调时把该旋钮的三个位置倒过来：左↔右，中不变）
   // UI 槽位 ↔ 设备槽位（对调时把该旋钮的三个位置倒过来：左↔右，中不变）
+  // mapSlot 保留给单元测试/兼容用法：对调时设备槽位与界面槽位的映射（自逆）
   const mapSlot = (i) => mapKnobSlot(i, keyCount, knobCount, knobSwap);
+
+  // ---- 旋钮方向校准 ----
+  // 思路：不写设备、不改配置。让客户"向左转一格"，我们监听这一格触发的按键/多媒体事件，
+  // 再看这个动作属于该旋钮的哪个槽位（左/中/右），从而判断方向和标签是否一致。
+  const hasReadRef = useRef(false);
+  const [knobCalib, setKnobCalib] = useState(null); // { knob, slotCfg: [3], status: 'waiting'|'done', msg }
+  const calibCleanupRef = useRef(null);
+
+  const stopKnobCalib = useCallback(() => {
+    if (calibCleanupRef.current) { calibCleanupRef.current(); calibCleanupRef.current = null; }
+    setKnobCalib(null);
+  }, []);
+
+  const knobSlotConfigs = (knobIdx) => {
+    const base = keyCount + knobIdx * 3;
+    return [0, 1, 2].map((k) => keyConfigs[base + k] || createDefaultConfig());
+  };
+
+
+
+  const startKnobCalib = async (knobIdx) => {
+    if (!hasReadRef.current) {
+      toast.error(t('请先点「读取键盘配置」，校准需要用到旋钮当前的动作'), { id: 'knob-calib' });
+      return;
+    }
+    const slots = knobSlotConfigs(knobIdx);
+    if (!slots.some((s) => s && s.mode !== MODE.NONE)) {
+      toast.error(t('旋钮 {n} 还没有设置任何动作，请先给左转/右转设置不同的功能再校准', { n: knobIdx + 1 }), { id: 'knob-calib' });
+      return;
+    }
+    // 左/右两个槽位的动作必须不同，否则无法判断方向
+    const acts = [0, 2].map((k) => describeAction(slots[k]));
+    if (acts[0] === acts[1]) {
+      toast.error(t('左转和右转现在是同一个功能（{a}），无法判断方向；请先把它们设成不同功能', { a: acts[0] }), { id: 'knob-calib', duration: 9000 });
+      return;
+    }
+    stopKnobCalib();
+    setKnobCalib({ knob: knobIdx, slots, status: 'waiting' });
+
+    const cleanupFns = [];
+    const finish = (slotHit) => {
+      if (calibCleanupRef.current) { calibCleanupRef.current(); calibCleanupRef.current = null; }
+      if (slotHit === 1) {
+        setKnobCalib((prev) => (prev ? { ...prev, status: 'waiting', msg: t('检测到「按下」了，请只转动一格（不要按下）') } : prev));
+        return;
+      }
+      const swapped = slotHit === 2; // 物理左转执行的是第 3 个槽位（右）→ 需要把标签对调
+      const arr = [...(knobSwap || [])];
+      while (arr.length <= knobIdx) arr.push(false);
+      arr[knobIdx] = swapped;
+      setKnobSwap(arr);
+      try {
+        localStorage.setItem(knobManualKey, '1');
+        localStorage.setItem(knobSwapKey, JSON.stringify(arr));
+      } catch { /* 忽略 */ }
+      console.log('[BtKnob] 校准结果 knob=' + (knobIdx + 1) + ' 命中槽位=' + slotHit + ' → 对调=' + swapped);
+      setKnobCalib({ knob: knobIdx, slots, status: 'done', msg: swapped
+        ? t('校准完成：检测到左转执行的是「右」槽位，已把标签对调')
+        : t('校准完成：左转执行的就是「左」槽位，方向正确') });
+      toast.success(t('旋钮 {n} 方向已校准，请点「保存到键盘」后转一格验证', { n: knobIdx + 1 }), { id: 'knob-calib' });
+    };
+
+    // ① 键盘类动作：页面能收到 keydown
+    const onKey = (e) => {
+      const hid = BROWSER_CODE_TO_HID[e.code];
+      if (!hid) return;
+      const hit = slots.findIndex((s) => s && s.mode === MODE.KEY && (s.keyCode === hid));
+      if (hit >= 0) { e.preventDefault(); finish(hit); }
+    };
+    window.addEventListener('keydown', onKey, true);
+    cleanupFns.push(() => window.removeEventListener('keydown', onKey, true));
+
+    // ② 多媒体类动作：尝试打开同一设备的"消费者控制"集合（usagePage 0x0C）监听
+    try {
+      const devs = await navigator.hid.getDevices();
+      const consumer = devs.find((d) => (d.collections || []).some((col) => col.usagePage === 0x0C));
+      if (consumer) {
+        if (!consumer.opened) await consumer.open();
+        const onReport = (ev) => {
+          let usage = 0;
+          try {
+            const dv = ev.data;
+            if (dv.byteLength >= 1) usage = dv.getUint8(0) | (dv.byteLength >= 2 ? dv.getUint8(1) << 8 : 0);
+          } catch { /* 忽略 */ }
+          if (!usage) return;
+          const hit = slots.findIndex((s) => s && s.mode === MODE.MEDIA && ((s.mediaCode || 0) & 0xFFFF) === (usage & 0xFFFF));
+          if (hit >= 0) finish(hit);
+        };
+        consumer.addEventListener('inputreport', onReport);
+        cleanupFns.push(() => { try { consumer.removeEventListener('inputreport', onReport); } catch { /* 忽略 */ } });
+      } else {
+        console.log('[BtKnob] 没有找到消费者控制集合，校准只能识别键盘类动作');
+      }
+    } catch (e) {
+      console.warn('[BtKnob] 打开消费者集合失败:', e.message);
+    }
+
+    // 超时：20 秒没动静就提示
+    const timer = setTimeout(() => {
+      setKnobCalib((prev) => (prev && prev.status === 'waiting'
+        ? { ...prev, msg: t('20 秒内没有检测到动作：请确认旋钮的动作是键盘/多媒体（鼠标类动作无法被网页捕获）') }
+        : prev));
+    }, 20000);
+    cleanupFns.push(() => clearTimeout(timer));
+
+    calibCleanupRef.current = () => { cleanupFns.forEach((fn) => { try { fn(); } catch { /* 忽略 */ } }); };
+  };
+
+  useEffect(() => () => stopKnobCalib(), [stopKnobCalib]);
 
   // 拖拽互换：把槽位 a 的功能和槽位 b 整体对调（当前层，含按键/旋钮槽位）
   const handleSwapSlots = (a, b) => {
@@ -255,14 +365,35 @@ export default function BtConfigurator() {
   const ledCacheRef = useRef(ledCache);
 
   // 槽位标签: 按键 K1..KN + 旋钮1左/旋钮1中/旋钮1右 ...
+  // 槽位标签：按键 K1..KN + 旋钮1左/中/右 …
+  // 「左右对调」勾上时只把「左/右」两个标签互换（中不变），配置本身不搬家，
+  // 这样勾选/取消时页面上的内容不会跳来跳去。
   const slotLabel = (i) => {
     if (i < keyCount) return `K${i + 1}`;
-    const kn = Math.floor((i - keyCount) / 3) + 1;
-    const pos = ['左', '中', '右'][(i - keyCount) % 3];
+    const rel = i - keyCount;
+    const kn = Math.floor(rel / 3) + 1;
+    const k = rel % 3;
+    const swapped = !!(knobSwap && knobSwap[kn - 1]);
+    const pos = ['左', '中', '右'][swapped ? 2 - k : k];
     return `旋钮${kn}${pos}`;
   };
 
   const currentConfig = keyConfigs[selectedKey] || createDefaultConfig();
+
+  // 把配置描述成一句人话（校准提示里用）
+  const describeAction = (cfg) => {
+    if (!cfg || cfg.mode === MODE.NONE) return t('未设置');
+    if (cfg.mode === MODE.KEY) {
+      return (cfg.modifierMask ? t('组合键') + ' + ' : '') + (BT_KEYCODE_LABELS[cfg.keyCode] || ('0x' + Number(cfg.keyCode).toString(16)));
+    }
+    if (cfg.mode === MODE.MEDIA) {
+      const m = (BT_MEDIA_KEYS || []).find((x) => ((x.code?.[1] ?? x.code) & 0xFFFF) === ((cfg.mediaCode || 0) & 0xFFFF));
+      return t('多媒体') + (m ? ' ' + t(m.label) : '');
+    }
+    if (cfg.mode === MODE.MOUSE) return t('鼠标');
+    if (cfg.mode === MODE.DELAY) return t('延时');
+    return t('其它');
+  };
 
   // 页面刷新后设备状态丢失 → 自动返回首页重新连接 (避免卡在配置页)
   useEffect(() => {
@@ -517,10 +648,13 @@ export default function BtConfigurator() {
           ' 设备槽16~21=' + [6, 7, 8, 9, 10, 11].slice(0, knobCount * 3).map((s) => 'keyNo' + (16 + s - keyCount) + ':' + (configs[s] ? configs[s].keyCode : '?')).join(' '));
         const padded = Array.from({ length: totalSlots }, (_, i) => configs[i] || createDefaultConfig());
         const ui = new Array(totalSlots);
-        for (let i = 0; i < totalSlots; i += 1) ui[mapSlot(i)] = padded[i];
+        // 不再按对调搬动配置：界面槽位 = 设备槽位（1:1）。
+        // 「左右对调」只改显示标签，避免勾选/取消时客户已录入的配置在页面上"搬家"。
+        for (let i = 0; i < totalSlots; i += 1) ui[i] = padded[i];
         allLayers.push(ui);
       }
       layerConfigsRef.current = allLayers;
+      hasReadRef.current = true;
       setKeyConfigs(allLayers[0]);
       setCurrentLayer(0);
       setSelectedKey(0);
@@ -662,7 +796,7 @@ export default function BtConfigurator() {
         const cfgs = cached[l] || [];
         for (let i = 0; i < totalSlots; i++) {
           const cfg = cfgs[i];
-          const devSlot = mapSlot(i);
+          const devSlot = i; // 1:1 写入（对调只体现在标签上）
           if (cfg && cfg.mode === MODE.DELAY && !handler.isV10) {
             // 旧固件：延时必须在"读回来的原记录"上改（QT 就是这么做的），
             // 否则设备只更新延时那两个字节，模式和组数不变 → 延时永远存不住
@@ -769,7 +903,7 @@ export default function BtConfigurator() {
         try {
           const raw = await handler.readLayer(l, totalSlots);
           back = new Array(totalSlots);
-          for (let i = 0; i < totalSlots; i += 1) back[mapSlot(i)] = raw[i] || createDefaultConfig();
+          for (let i = 0; i < totalSlots; i += 1) back[i] = raw[i] || createDefaultConfig();
         } catch {
           continue; // 读不回来就先不判失败，避免误报
         }
@@ -1253,20 +1387,57 @@ export default function BtConfigurator() {
                 <div className="text-[11px] text-gray-500 leading-snug">
                   {t('转左边却执行右转的动作？打开这个开关即可对调')}
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 flex-wrap">
                   {Array.from({ length: knobCount }, (_, n) => (
-                    <label key={n} className="flex items-center gap-1.5 cursor-pointer select-none" title={t('按型号记住，换电脑需重新设置')}>
-                      <input
-                        type="checkbox"
-                        checked={!!knobSwap[n]}
-                        onChange={(e) => toggleKnobSwap(n, e.target.checked)}
-                        className="w-4 h-4 cursor-pointer accent-indigo-600"
-                      />
-                      <span className="text-xs font-semibold text-gray-600">
-                        {knobCount > 1 ? `${t('旋钮')} ${n + 1} ${t('左右对调')}` : t('旋钮左右对调')}
-                      </span>
-                    </label>
+                    <div key={n} className="flex items-center gap-2">
+                      <label className="flex items-center gap-1.5 cursor-pointer select-none" title={t('只改显示标签，不动页面上的配置；按型号记住')}>
+                        <input
+                          type="checkbox"
+                          checked={!!knobSwap[n]}
+                          onChange={(e) => toggleKnobSwap(n, e.target.checked)}
+                          className="w-4 h-4 cursor-pointer accent-indigo-600"
+                        />
+                        <span className="text-xs font-semibold text-gray-600">
+                          {knobCount > 1 ? `${t('旋钮')} ${n + 1} ${t('左右对调')}` : t('旋钮左右对调')}
+                        </span>
+                      </label>
+                      <button
+                        className="px-2 py-0.5 text-[11px] font-semibold rounded-md border border-indigo-300 text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition-colors cursor-pointer"
+                        onClick={() => startKnobCalib(n)}
+                        title={t('不知道要不要对调？点这里按提示向左转一格，自动判断')}>
+                        {t('校准方向')}
+                      </button>
+                    </div>
                   ))}
+                </div>
+              </div>
+            )}
+
+            {knobCalib && (
+              <div className="mt-3 p-3 rounded-xl border border-indigo-200 bg-indigo-50/60">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="text-xs text-gray-700 leading-relaxed">
+                    <div className="font-bold text-indigo-700 mb-1">
+                      {t('校准旋钮 {n} 方向', { n: knobCalib.knob + 1 })}
+                    </div>
+                    {knobCalib.status === 'done' ? knobCalib.msg : (
+                      <>
+                        <div>{t('请把键盘放在面前，向左（逆时针）慢慢转一格旋钮 {n}', { n: knobCalib.knob + 1 })}</div>
+                        <div className="text-gray-500 mt-1">
+                          {t('当前：左转={a} / 右转={b}（两者必须不同才能判断）', {
+                            a: describeAction(knobCalib.slots[0]),
+                            b: describeAction(knobCalib.slots[2]),
+                          })}
+                        </div>
+                        {knobCalib.msg && <div className="mt-1 text-amber-600">{knobCalib.msg}</div>}
+                      </>
+                    )}
+                  </div>
+                  <button
+                    className="px-2.5 py-1 text-xs font-semibold rounded-md border border-gray-300 text-gray-600 bg-white hover:bg-gray-50 transition-colors cursor-pointer flex-shrink-0"
+                    onClick={stopKnobCalib}>
+                    {knobCalib.status === 'done' ? t('关闭') : t('取消校准')}
+                  </button>
                 </div>
               </div>
             )}
