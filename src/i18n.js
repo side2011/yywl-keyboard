@@ -623,6 +623,8 @@ const en = {
   '不知道要不要对调？点这里按提示向左转一格，自动判断': 'Not sure whether to swap? Click here and turn one notch to the left when prompted',
   '只改显示标签，不动页面上的配置；按型号记住': 'Only changes the display labels, never moves your settings; remembered per model',
   '其它': 'Other',
+  '勾选后界面顺序会按物理方向重排；按型号记住': 'Checking this reorders the on-screen slots to match the physical direction; remembered per model',
+  '转左边却执行右转的动作？打开这个开关，界面顺序会跟着对调': 'Left turn triggers the right-turn action? Turn this on and the on-screen order will be swapped accordingly',
 };
 
 /**
