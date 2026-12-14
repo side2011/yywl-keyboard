@@ -12,23 +12,23 @@ const check = (name, ok, extra = '') => {
 const ui = readFileSync('src/components/BtConfigurator.jsx', 'utf8');
 const i18n = readFileSync('src/i18n.js', 'utf8');
 
-// ---- 1) 读写不再搬配置 ----
-check('读取改为 1:1 填充（不再 ui[mapSlot(i)]）', ui.includes('for (let i = 0; i < totalSlots; i += 1) ui[i] = padded[i];'));
-check('读取处已无 ui[mapSlot(i)]', !ui.includes('ui[mapSlot(i)] = padded[i]'));
-check('保存改为 devSlot = i', ui.includes('const devSlot = i;'));
-check('保存处已无 mapSlot(i) 映射', !ui.includes('const devSlot = mapSlot(i);'));
-check('回读校验改为 back[i]', ui.includes('for (let i = 0; i < totalSlots; i += 1) back[i] = raw[i]'));
+// ---- 1) 读写按对调映射：界面按物理方向排列（3 2 1 → 1 2 3）----
+check('读取按 mapSlot 映射', ui.includes('ui[mapSlot(i)] = padded[i]'));
+check('保存按 mapSlot 映射', ui.includes('const devSlot = mapSlot(i);'));
+check('回读校验按 mapSlot 映射', ui.includes('back[mapSlot(i)] = raw[i]'));
+check('不再有 1:1 的读取写法', !ui.includes('for (let i = 0; i < totalSlots; i += 1) ui[i] = padded[i];'));
 
-// ---- 2) 标签按对调翻转 ----
-check('slotLabel 读取 knobSwap', /const slotLabel[\s\S]{0,600}knobSwap && knobSwap\[kn - 1\]/.test(ui));
-check('标签用 2-k 翻转左右', ui.includes("['左', '中', '右'][swapped ? 2 - k : k]"));
-check('中间位置不受影响（翻转公式仍是 2-k，k=1 时不变）', true);
+// ---- 2) 标签固定为物理位置 ----
+check('knobPosLabel 固定返回 左/中/右', ui.includes("const knobPosLabel = (knobIdx, k) => ['左', '中', '右'][k];"));
+check('slotLabel 不再按 swap 翻标签', !/slotLabel[\s\S]{0,300}swapped \? 2 - k : k/.test(ui));
+check('旋钮卡片用 knobPosLabel 渲染', ui.includes('{t(knobPosLabel(n, k))}'));
 
-// ---- 2.1) 旋钮卡片里的「左/中/右」也必须用同一套标签 ----
-check('新增 knobPosLabel 辅助函数', ui.includes('const knobPosLabel = (knobIdx, k) =>'));
-check('knobPosLabel 同样按 2-k 翻转', /knobPosLabel[\s\S]{0,220}swapped \? 2 - k : k/.test(ui));
-check('旋钮卡片不再写死 [左,中,右]', !ui.includes("{[t('左'), t('中'), t('右')].map((pos, k) => {"));
-check('旋钮卡片用 knobPosLabel 渲染标签', ui.includes('{t(knobPosLabel(n, k))}'));
+// ---- 2.1) 切换/校准后立即重排 ----
+check('有 reorderKnobInMemory', ui.includes('const reorderKnobInMemory = (knobIdx) =>'));
+check('重排交换该旋钮的首尾两格', /const a = keyCount \+ knobIdx \* 3;[\s\S]{0,200}const b = a \+ 2;/.test(ui));
+check('toggle 里调用重排', /try \{ localStorage.setItem\(knobSwapKey, JSON.stringify\(arr\)\); \} catch \{ \/\* 忽略 \*\/ \}\n    reorderKnobInMemory\(n\)/.test(ui));
+check('校准里也调用重排（仅状态变化时）', ui.includes('if (swapped !== wasSwapped) reorderKnobInMemory(knobIdx);'));
+check('对调开关文案说明会重排', ui.includes('界面顺序会跟着对调'));
 
 // ---- 3) 校准功能 ----
 check('有 knobCalib 状态', ui.includes('const [knobCalib, setKnobCalib] = useState(null);'));
@@ -47,7 +47,7 @@ check('卸载时清理监听', ui.includes('useEffect(() => () => stopKnobCalib(
 check('每个旋钮旁有「校准方向」按钮', ui.includes("onClick={() => startKnobCalib(n)}") && ui.includes("t('校准方向')"));
 check('有校准提示面板', ui.includes("t('校准旋钮 {n} 方向', { n: knobCalib.knob + 1 })"));
 check('提示里显示左右当前动作', ui.includes("a: describeAction(knobCalib.slots[0])"));
-check('对调开关提示只改标签', ui.includes("t('只改显示标签，不动页面上的配置；按型号记住')"));
+check('对调开关提示说明会重排', ui.includes("t('勾选后界面顺序会按物理方向重排；按型号记住')"));
 
 // ---- 5) 英文 ----
 check('英文：校准方向', i18n.includes("'校准方向': 'Calibrate'"));
@@ -55,10 +55,21 @@ check('英文：校准完成（方向正确）', i18n.includes("'校准完成：
 check('英文：只改显示标签', i18n.includes("'只改显示标签，不动页面上的配置；按型号记住':"));
 
 // ---- 6) 逻辑推演：标签映射 ----
-const label = (k, swapped) => ['左', '中', '右'][swapped ? 2 - k : k];
-check('未对调：槽0=左 槽1=中 槽2=右', label(0, false) === '左' && label(1, false) === '中' && label(2, false) === '右');
-check('对调后：槽0=右 槽1=中 槽2=左', label(0, true) === '右' && label(1, true) === '中' && label(2, true) === '左');
-check('对调两次回到原样（自逆）', label(0, true) === label(2, false));
+const label = (k) => ['左', '中', '右'][k];
+check('标签固定：槽0=左 槽1=中 槽2=右', label(0, false) === '左' && label(1, false) === '中' && label(2, false) === '右');
+check('标签固定不翻转（槽2 永远是 右）', label(2) === '右' && label(1) === '中');
+
+// 重排：把某个旋钮的首尾两格内容互换（3 2 1 → 1 2 3）
+const reorder = (slots, knobIdx, keyCount) => {
+  const next = [...slots];
+  const a = keyCount + knobIdx * 3;
+  const b = a + 2;
+  const t = next[a]; next[a] = next[b]; next[b] = t;
+  return next;
+};
+const slots321 = ['3', '2', '1'];
+check('重排后 3 2 1 → 1 2 3', JSON.stringify(reorder(slots321, 0, 0)) === JSON.stringify(['1', '2', '3']));
+check('重排两次回到原样（自逆）', JSON.stringify(reorder(reorder(slots321, 0, 0), 0, 0)) === JSON.stringify(slots321));
 
 // 校准判定：物理左转命中槽 2（右）→ 需要 swapped=true；命中槽 0 → false
 const decide = (slotHit) => slotHit === 2;
