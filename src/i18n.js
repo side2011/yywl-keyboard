@@ -625,6 +625,15 @@ const en = {
   '其它': 'Other',
   '勾选后界面顺序会按物理方向重排；按型号记住': 'Checking this reorders the on-screen slots to match the physical direction; remembered per model',
   '转左边却执行右转的动作？打开这个开关，界面顺序会跟着对调': 'Left turn triggers the right-turn action? Turn this on and the on-screen order will be swapped accordingly',
+  '很好，现在向右（顺时针）转一格旋钮 {n}': 'Good — now turn knob {n} one notch to the right (clockwise)',
+  '第 1 步：向左（逆时针）慢慢转一格旋钮 {n}': 'Step 1: turn knob {n} one notch to the left (counter-clockwise), slowly',
+  '第 2 步 / 共 2 步': 'Step 2 of 2',
+  '第 1 步 / 共 2 步：总共要向左、向右各转一格，才能判断方向': 'Step 1 of 2 — you will turn one notch left, then one notch right, so the direction can be determined',
+  '两次转到的还是同一个功能：请先向左转一格，再向右转一格（或者左转/右转还没设成不同功能）': 'Both turns triggered the same action: turn one notch left, then one notch right (or left/right are still set to the same action)',
+  '校准失败：按到的槽位是「中（按下）」，请只转动、不要按下，再校准一次': 'Calibration failed: the press slot was triggered — turn without pressing, then calibrate again',
+  '校准失败：请只转动旋钮，不要按下': 'Calibration failed: turn the knob only, do not press it',
+  '校准完成：物理左转执行的是设备第 3 格，已把界面顺序调整为 左→右': 'Calibration done: physical left turn triggers device slot 3 — the on-screen order is now left→right',
+  '校准完成：物理左转执行的就是设备第 1 格，界面顺序已正确（左→右）': 'Calibration done: physical left turn triggers device slot 1 — the on-screen order is already correct (left→right)',
 };
 
 /**
