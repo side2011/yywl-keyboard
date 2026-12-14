@@ -106,8 +106,9 @@ function createDefaultConfig(count) {
 }
 
 // ---- 虚拟键盘子组件 ----
-export function VirtualKeyboard({ onSelect, selectedCode, t }) {
-  const handleKeyClick = (label, value) => { if (value >= 0xE0 && value <= 0xE7) return; onSelect(value); };
+export function VirtualKeyboard({ onSelect, selectedCode, t, allowModifiers = false }) {
+  // 修饰键是否可用由调用方决定（按键配置页有独立的修饰键多选，宏编辑页用插入面板里的修饰键按钮）
+  const handleKeyClick = (label, value) => { if (!allowModifiers && value >= 0xE0 && value <= 0xE7) return; onSelect(value); };
   return (
     <div className="overflow-x-auto pb-2">
       <div className="flex flex-row gap-3 min-w-[1100px]">
@@ -301,6 +302,8 @@ export default function NewProtoConfigurator() {
   const lastStepTimeRef = useRef(0);
   const heldKeysRef = useRef(new Map()); // keyCode → timestamp
   const [selectedStepIdx, setSelectedStepIdx] = useState(null); // 选中的宏步骤索引，用于插入延时
+  // 改键模式：点击某个已录好的步骤 → 进入该模式，再点虚拟键盘就"替换"这一步的按键
+  const [replaceStepIdx, setReplaceStepIdx] = useState(null);
 
   // 灯光 tab 状态
   const rgbModes = getNewProtoRgbModes() || [];
@@ -936,19 +939,37 @@ export default function NewProtoConfigurator() {
     setSelectedStepIdx(null);
   };
 
-  // ---- 手动插入按键 (不用录制, 从虚拟键盘选择) ----
-  const insertMacroKey = (code) => {
-    if (code >= 0xE0 && code <= 0xE7) return; // 修饰键不可单独插入 (录制或用一键密码)
+  // ---- 手动插入 / 改键（不用录制，从虚拟键盘或修饰键按钮选择） ----
+  // action 不传时：普通键用 PRESS；修饰键(0xE0-0xE7)默认用 DOWN（按住），
+  // 单独一个 PRESS 的修饰键没有意义（它必须配合后继按键）。
+  const applyMacroKey = (code, action) => {
     const steps = [...(currentConfig.macroSteps || [])];
+    // ① 改键模式：把选中步骤的 keyCode 换掉（延时步不参与；动作保持不变）
+    if (replaceStepIdx !== null && replaceStepIdx >= 0 && replaceStepIdx < steps.length
+        && steps[replaceStepIdx].action !== MACRO_STEP.DELAY) {
+      steps[replaceStepIdx] = { ...steps[replaceStepIdx], keyCode: code };
+      updateConfig({ mode: KEY_MODE.MACRO, macroSteps: steps });
+      macroStepsRef.current = steps;
+      setSelectedStepIdx(replaceStepIdx);
+      setReplaceStepIdx(null);
+      return;
+    }
+    // ② 插入模式
+    const isModifier = code >= 0xE0 && code <= 0xE7;
+    const act = action !== undefined ? action : (isModifier ? MACRO_STEP.DOWN : MACRO_STEP.PRESS);
     const insertAt = (selectedStepIdx !== null && selectedStepIdx >= 0 && selectedStepIdx < steps.length)
       ? selectedStepIdx + 1
       : steps.length;
-    steps.splice(insertAt, 0, { action: MACRO_STEP.PRESS, keyCode: code, delay: 0 });
+    steps.splice(insertAt, 0, { action: act, keyCode: code, delay: 0 });
     // 同时设置 mode=MACRO, 保证直接手动插入不点录制也生效
     updateConfig({ mode: KEY_MODE.MACRO, macroSteps: steps });
     macroStepsRef.current = steps;
     setSelectedStepIdx(null);
   };
+
+  const insertMacroKey = (code) => applyMacroKey(code, undefined);
+  // 修饰键按钮：按住 / 松开
+  const insertMacroModifier = (code, hold) => applyMacroKey(code, hold ? MACRO_STEP.DOWN : MACRO_STEP.UP);
 
   const removeMacroStep = (idx) => {
     const steps = [...(currentConfig.macroSteps || [])];
@@ -1433,7 +1454,18 @@ export default function NewProtoConfigurator() {
                 {insertKeyOpen && !macroRecording && (
                   <div className="mb-4 p-4 bg-gray-50 rounded-xl border border-gray-200">
                     <div className="flex items-center justify-between mb-3 gap-3">
-                      <p className="text-xs text-gray-400">{t('点击下方按键插入到宏中 (插入到选中步骤后，未选中则追加到末尾)')}</p>
+                      <p className="text-xs text-gray-400">
+                        {replaceStepIdx !== null
+                          ? t('改键中：点击下方按键，会把第 {n} 步换成这个键', { n: replaceStepIdx + 1 })
+                          : t('点击下方按键插入到宏中 (插入到选中步骤后，未选中则追加到末尾)')}
+                      </p>
+                      {replaceStepIdx !== null && (
+                        <button
+                          className="px-2.5 py-1 text-xs font-semibold rounded-md border border-gray-300 text-gray-500 hover:bg-gray-100 transition-colors cursor-pointer flex-shrink-0"
+                          onClick={() => setReplaceStepIdx(null)}>
+                          {t('取消改键')}
+                        </button>
+                      )}
                       <button
                         className="px-2.5 py-1 text-xs font-semibold rounded-md border border-gray-300 text-gray-500 hover:bg-gray-100 hover:text-gray-700 transition-colors cursor-pointer flex-shrink-0"
                         onClick={() => setInsertKeyOpen(false)}
@@ -1444,8 +1476,36 @@ export default function NewProtoConfigurator() {
                     <VirtualKeyboard
                       onSelect={insertMacroKey}
                       selectedCode={null}
+                      allowModifiers
                       t={t}
                     />
+
+                    {/* 修饰键：宏里必须成对出现（按住 → 普通键 → 松开），
+                        所以单独给一排按钮，分别插入 DOWN / UP 步骤 */}
+                    {[
+                      { label: 'Ctrl', code: 0xE0 },
+                      { label: 'Shift', code: 0xE1 },
+                      { label: 'Alt', code: 0xE2 },
+                      { label: 'Win', code: 0xE3 },
+                    ].map((m) => (
+                      <div key={m.code} className="flex items-center gap-2 mb-1.5">
+                        <span className="text-xs text-gray-500 w-16">{m.label}</span>
+                        <button
+                          className="px-2.5 py-1 text-xs font-semibold rounded-md border border-blue-300 text-blue-700 bg-blue-50 hover:bg-blue-100 transition-colors cursor-pointer"
+                          onClick={() => insertMacroModifier(m.code, true)}
+                          title={t('插入「按住 {k}」步骤（宏里配合后面的普通键使用）', { k: m.label })}>
+                          {t('按住')}
+                        </button>
+                        <button
+                          className="px-2.5 py-1 text-xs font-semibold rounded-md border border-gray-300 text-gray-600 bg-white hover:bg-gray-100 transition-colors cursor-pointer"
+                          onClick={() => insertMacroModifier(m.code, false)}
+                          title={t('插入「松开 {k}」步骤', { k: m.label })}>
+                          {t('松开')}
+                        </button>
+                      </div>
+                    ))}
+
+
                   </div>
                 )}
 
@@ -1465,7 +1525,7 @@ export default function NewProtoConfigurator() {
                   <div className="mb-3 text-xs text-gray-400">
                     {selectedStepIdx !== null
                       ? `${t('已选中第')}${selectedStepIdx + 1}${t('步，点击"插入延时"在该步骤后插入延时')}  ${t('(再次点击取消选中)')}`
-                      : t('点击某个步骤可选中它，然后"插入延时"会插入到该步骤后面')
+                      : t('点击步骤可选中（"插入延时"会插到它后面）；点击步骤里的按键名可直接改键')
                     }
                   </div>
                 )}
@@ -1503,7 +1563,16 @@ export default function NewProtoConfigurator() {
                           </span>
                         </div>
                         {step.action !== MACRO_STEP.DELAY && (
-                          <div className="text-sm font-semibold text-gray-800 truncate pr-3" title={keyCodeToLabel(step.keyCode)}>
+                          <div
+                            className={'text-sm font-semibold text-gray-800 truncate pr-3 rounded ' + (replaceStepIdx === idx ? 'ring-2 ring-indigo-400' : 'hover:text-indigo-600 hover:underline cursor-pointer')}
+                            title={macroRecording ? undefined : t('点击修改这个按键')}
+                            onClick={(e) => {
+                              if (macroRecording) return;
+                              e.stopPropagation();
+                              setReplaceStepIdx(idx);
+                              setSelectedStepIdx(idx);
+                              setInsertKeyOpen(true);
+                            }}>
                             {step.modifier ? MODIFIERS.filter(m => step.modifier & m.bit).map(m => t(m.label)).join('+') + '+' : ''}
                             {keyCodeToLabel(step.keyCode)}
                           </div>
@@ -1517,7 +1586,10 @@ export default function NewProtoConfigurator() {
                             <span className="text-xs text-amber-600">ms</span>
                           </div>
                         )}
-                        {selectedStepIdx === idx && (
+                        {replaceStepIdx === idx && (
+                          <div className="mt-1 text-[10px] text-indigo-500 leading-tight">{t('改键中…')}</div>
+                        )}
+                        {selectedStepIdx === idx && replaceStepIdx !== idx && (
                           <div className="mt-1 text-[10px] text-indigo-500 leading-tight">{t('延时插在此步后')}</div>
                         )}
                         {!macroRecording && (
