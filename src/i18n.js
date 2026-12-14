@@ -607,6 +607,22 @@ const en = {
   '点击步骤可选中（“插入延时”会插到它后面）；点击步骤里的按键名可直接改键': 'Click a step to select it (“Insert delay” goes after it); click the key name inside a step to change it',
   '按住': 'Hold',
   '松开': 'Release',
+  '校准方向': 'Calibrate',
+  '请先点「读取键盘配置」，校准需要用到旋钮当前的动作': 'Please click “Read keypad config” first — calibration needs the knob’s current actions',
+  '旋钮 {n} 还没有设置任何动作，请先给左转/右转设置不同的功能再校准': 'Knob {n} has no action yet — assign different actions to left/right turn first',
+  '左转和右转现在是同一个功能（{a}），无法判断方向；请先把它们设成不同功能': 'Left and right turn currently share the same action ({a}) — set them to different actions first',
+  '检测到「按下」了，请只转动一格（不要按下）': 'Detected a press — please turn one notch only (do not press)',
+  '校准完成：检测到左转执行的是「右」槽位，已把标签对调': 'Calibration done: left turn triggered the “right” slot — labels swapped',
+  '校准完成：左转执行的就是「左」槽位，方向正确': 'Calibration done: left turn triggers the “left” slot — direction is correct',
+  '旋钮 {n} 方向已校准，请点「保存到键盘」后转一格验证': 'Knob {n} direction calibrated — save to the keypad, then turn one notch to verify',
+  '20 秒内没有检测到动作：请确认旋钮的动作是键盘/多媒体（鼠标类动作无法被网页捕获）': 'No action detected in 20 s: make sure the knob action is a keyboard/media action (mouse actions cannot be captured by the page)',
+  '校准旋钮 {n} 方向': 'Calibrate knob {n} direction',
+  '请把键盘放在面前，向左（逆时针）慢慢转一格旋钮 {n}': 'Put the keypad in front of you and turn knob {n} one notch to the left (counter-clockwise)',
+  '当前：左转={a} / 右转={b}（两者必须不同才能判断）': 'Current: left turn = {a} / right turn = {b} (they must differ to determine direction)',
+  '取消校准': 'Cancel calibration',
+  '不知道要不要对调？点这里按提示向左转一格，自动判断': 'Not sure whether to swap? Click here and turn one notch to the left when prompted',
+  '只改显示标签，不动页面上的配置；按型号记住': 'Only changes the display labels, never moves your settings; remembered per model',
+  '其它': 'Other',
 };
 
 /**
