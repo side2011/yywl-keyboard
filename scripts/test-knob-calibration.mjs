@@ -24,6 +24,12 @@ check('slotLabel 读取 knobSwap', /const slotLabel[\s\S]{0,600}knobSwap && knob
 check('标签用 2-k 翻转左右', ui.includes("['左', '中', '右'][swapped ? 2 - k : k]"));
 check('中间位置不受影响（翻转公式仍是 2-k，k=1 时不变）', true);
 
+// ---- 2.1) 旋钮卡片里的「左/中/右」也必须用同一套标签 ----
+check('新增 knobPosLabel 辅助函数', ui.includes('const knobPosLabel = (knobIdx, k) =>'));
+check('knobPosLabel 同样按 2-k 翻转', /knobPosLabel[\s\S]{0,220}swapped \? 2 - k : k/.test(ui));
+check('旋钮卡片不再写死 [左,中,右]', !ui.includes("{[t('左'), t('中'), t('右')].map((pos, k) => {"));
+check('旋钮卡片用 knobPosLabel 渲染标签', ui.includes('{t(knobPosLabel(n, k))}'));
+
 // ---- 3) 校准功能 ----
 check('有 knobCalib 状态', ui.includes('const [knobCalib, setKnobCalib] = useState(null);'));
 check('有 startKnobCalib', ui.includes('const startKnobCalib = async (knobIdx) =>'));
