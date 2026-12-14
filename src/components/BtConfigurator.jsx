@@ -368,6 +368,13 @@ export default function BtConfigurator() {
   // 槽位标签：按键 K1..KN + 旋钮1左/中/右 …
   // 「左右对调」勾上时只把「左/右」两个标签互换（中不变），配置本身不搬家，
   // 这样勾选/取消时页面上的内容不会跳来跳去。
+  // 旋钮单个位置（左/中/右）的显示标签：勾了「左右对调」就把左右两个字换过来。
+  // 旋钮卡片（上面那排虚线框）以前是写死的 [左,中,右]，所以勾选/校准后页面没有任何变化。
+  const knobPosLabel = (knobIdx, k) => {
+    const swapped = !!(knobSwap && knobSwap[knobIdx]);
+    return ['左', '中', '右'][swapped ? 2 - k : k];
+  };
+
   const slotLabel = (i) => {
     if (i < keyCount) return `K${i + 1}`;
     const rel = i - keyCount;
@@ -1281,7 +1288,7 @@ export default function BtConfigurator() {
                         {t('旋钮')} 1
                       </div>
                       <div className="grid grid-cols-3 gap-1">
-                        {[t('左'), t('中'), t('右')].map((pos, k) => {
+                        {[0, 1, 2].map((k) => {
                           const idx = base + k;
                           const isSel = selectedKey === idx;
                           return (
@@ -1294,7 +1301,7 @@ export default function BtConfigurator() {
                               } ${dragIndex === idx ? 'opacity-40' : ''} ${
                                 overIndex === idx && dragIndex !== null && dragIndex !== idx ? 'ring-2 ring-indigo-400' : ''
                               }`}>
-                              <div className="text-[10px] font-bold leading-none mb-0.5">{pos}</div>
+                              <div className="text-[10px] font-bold leading-none mb-0.5">{t(knobPosLabel(0, k))}</div>
                               <div className="text-[9px] leading-tight line-clamp-2 break-all opacity-80 min-h-[1.4rem]">
                                 {getConfigDisplay(keyConfigs[idx])}
                               </div>
@@ -1321,7 +1328,7 @@ export default function BtConfigurator() {
                               {t('旋钮')} {n + 1}
                             </div>
                             <div className="grid grid-cols-3 gap-1.5">
-                              {[t('左'), t('中'), t('右')].map((pos, k) => {
+                              {[0, 1, 2].map((k) => {
                                 const idx = base + k;
                                 const isSel = selectedKey === idx;
                                 return (
@@ -1334,7 +1341,7 @@ export default function BtConfigurator() {
                                     } ${dragIndex === idx ? 'opacity-40' : ''} ${
                                       overIndex === idx && dragIndex !== null && dragIndex !== idx ? 'ring-2 ring-indigo-400' : ''
                                     }`}>
-                                    <div className="text-[11px] font-bold leading-none mb-1">{pos}</div>
+                                    <div className="text-[11px] font-bold leading-none mb-1">{t(knobPosLabel(n, k))}</div>
                                     <div className="text-[10px] leading-tight line-clamp-2 break-all opacity-80 min-h-[1.6rem]">
                                       {getConfigDisplay(keyConfigs[idx])}
                                     </div>
