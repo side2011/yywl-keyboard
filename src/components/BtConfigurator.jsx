@@ -224,17 +224,41 @@ export default function BtConfigurator() {
       return;
     }
     stopKnobCalib();
-    setKnobCalib({ knob: knobIdx, slots, status: 'waiting' });
+    // 校准开始时先记下当前对调状态：后面要用它把"界面槽位"换算成"设备槽位"
+    const swapAtStart = !!(knobSwap && knobSwap[knobIdx]);
+    const hits = { left: null, right: null };
+    let phase = 'left';
+    setKnobCalib({ knob: knobIdx, slots, phase: 'left', status: 'waiting', msg: '' });
 
     const cleanupFns = [];
-    const finish = (slotHit) => {
+    let timer = null;
+    const armTimeout = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        setKnobCalib((prev) => (prev && prev.status === 'waiting'
+          ? { ...prev, msg: t('20 秒内没有检测到动作：请确认旋钮的动作是键盘/多媒体（鼠标类动作无法被网页捕获）') }
+          : prev));
+      }, 20000);
+    };
+    armTimeout();
+
+    const finish = () => {
       if (calibCleanupRef.current) { calibCleanupRef.current(); calibCleanupRef.current = null; }
-      if (slotHit === 1) {
-        setKnobCalib((prev) => (prev ? { ...prev, status: 'waiting', msg: t('检测到「按下」了，请只转动一格（不要按下）') } : prev));
+      // 界面位置 p ↔ 设备（相对）槽位：swapAtStart ? 2-p : p
+      const toDevice = (p) => (swapAtStart ? 2 - p : p);
+      const leftDev = toDevice(hits.left);
+      const rightDev = toDevice(hits.right);
+
+      if (leftDev === 1 || rightDev === 1) {
+        setKnobCalib({ knob: knobIdx, slots, phase: 'done', status: 'done',
+          msg: t('校准失败：按到的槽位是「中（按下）」，请只转动、不要按下，再校准一次') });
+        toast.error(t('校准失败：请只转动旋钮，不要按下'), { id: 'knob-calib' });
         return;
       }
-      const swapped = slotHit === 2; // 物理左转执行的是第 3 个槽位（右）→ 需要把窗口顺序对调
-      const wasSwapped = !!(knobSwap && knobSwap[knobIdx]);
+      // 物理左转执行的是设备槽位 leftDev；界面第 0 格要对应它
+      //   swap = true  → 界面0 → 设备2
+      const swapped = leftDev === 2;
+      const wasSwapped = swapAtStart;
       const arr = [...(knobSwap || [])];
       while (arr.length <= knobIdx) arr.push(false);
       arr[knobIdx] = swapped;
@@ -243,26 +267,52 @@ export default function BtConfigurator() {
         localStorage.setItem(knobManualKey, '1');
         localStorage.setItem(knobSwapKey, JSON.stringify(arr));
       } catch { /* 忽略 */ }
-      // 校准结果立即生效到界面：该旋钮的左/右两格内容互换
+      // 只有映射真的变了才重排，否则界面会来回跳
       if (swapped !== wasSwapped) reorderKnobInMemory(knobIdx);
-      console.log('[BtKnob] 校准结果 knob=' + (knobIdx + 1) + ' 命中槽位=' + slotHit + ' → 对调=' + swapped);
-      setKnobCalib({ knob: knobIdx, slots, status: 'done', msg: swapped
-        ? t('校准完成：检测到左转执行的是「右」槽位，已把标签对调')
-        : t('校准完成：左转执行的就是「左」槽位，方向正确') });
+      console.log('[BtKnob] 校准结果 knob=' + (knobIdx + 1) +
+        ' 左转→界面' + hits.left + '/设备' + leftDev +
+        ' 右转→界面' + hits.right + '/设备' + rightDev +
+        ' 对调=' + swapped);
+      setKnobCalib({ knob: knobIdx, slots, phase: 'done', status: 'done',
+        msg: swapped
+          ? t('校准完成：物理左转执行的是设备第 3 格，已把界面顺序调整为 左→右')
+          : t('校准完成：物理左转执行的就是设备第 1 格，界面顺序已正确（左→右）') });
       toast.success(t('旋钮 {n} 方向已校准，请点「保存到键盘」后转一格验证', { n: knobIdx + 1 }), { id: 'knob-calib' });
     };
 
-    // ① 键盘类动作：页面能收到 keydown
+    // 命中处理：左转一次 → 提示右转一次 → 两次结果不同才判定
+    const onHit = (hit) => {
+      if (hit < 0) return;
+      if (hit === 1) {
+        setKnobCalib((prev) => (prev ? { ...prev, msg: t('检测到「按下」了，请只转动一格（不要按下）') } : prev));
+        return;
+      }
+      if (phase === 'left') {
+        hits.left = hit;
+        phase = 'right';
+        armTimeout();
+        setKnobCalib((prev) => (prev ? { ...prev, phase: 'right', msg: '' } : prev));
+        return;
+      }
+      if (hit === hits.left) {
+        setKnobCalib((prev) => (prev ? { ...prev, msg: t('两次转到的还是同一个功能：请先向左转一格，再向右转一格（或者左转/右转还没设成不同功能）') } : prev));
+        return;
+      }
+      hits.right = hit;
+      finish();
+    };
+
+    // ① 键盘类动作
     const onKey = (e) => {
       const hid = BROWSER_CODE_TO_HID[e.code];
       if (!hid) return;
       const hit = slots.findIndex((s) => s && s.mode === MODE.KEY && (s.keyCode === hid));
-      if (hit >= 0) { e.preventDefault(); finish(hit); }
+      if (hit >= 0) { e.preventDefault(); onHit(hit); }
     };
     window.addEventListener('keydown', onKey, true);
     cleanupFns.push(() => window.removeEventListener('keydown', onKey, true));
 
-    // ② 多媒体类动作：尝试打开同一设备的"消费者控制"集合（usagePage 0x0C）监听
+    // ② 多媒体类动作
     try {
       const devs = await navigator.hid.getDevices();
       const consumer = devs.find((d) => (d.collections || []).some((col) => col.usagePage === 0x0C));
@@ -276,7 +326,7 @@ export default function BtConfigurator() {
           } catch { /* 忽略 */ }
           if (!usage) return;
           const hit = slots.findIndex((s) => s && s.mode === MODE.MEDIA && ((s.mediaCode || 0) & 0xFFFF) === (usage & 0xFFFF));
-          if (hit >= 0) finish(hit);
+          if (hit >= 0) onHit(hit);
         };
         consumer.addEventListener('inputreport', onReport);
         cleanupFns.push(() => { try { consumer.removeEventListener('inputreport', onReport); } catch { /* 忽略 */ } });
@@ -287,14 +337,7 @@ export default function BtConfigurator() {
       console.warn('[BtKnob] 打开消费者集合失败:', e.message);
     }
 
-    // 超时：20 秒没动静就提示
-    const timer = setTimeout(() => {
-      setKnobCalib((prev) => (prev && prev.status === 'waiting'
-        ? { ...prev, msg: t('20 秒内没有检测到动作：请确认旋钮的动作是键盘/多媒体（鼠标类动作无法被网页捕获）') }
-        : prev));
-    }, 20000);
-    cleanupFns.push(() => clearTimeout(timer));
-
+    cleanupFns.push(() => { if (timer) clearTimeout(timer); });
     calibCleanupRef.current = () => { cleanupFns.forEach((fn) => { try { fn(); } catch { /* 忽略 */ } }); };
   };
 
@@ -1453,7 +1496,14 @@ export default function BtConfigurator() {
                     </div>
                     {knobCalib.status === 'done' ? knobCalib.msg : (
                       <>
-                        <div>{t('请把键盘放在面前，向左（逆时针）慢慢转一格旋钮 {n}', { n: knobCalib.knob + 1 })}</div>
+                        <div>
+                          {knobCalib.phase === 'right'
+                            ? t('很好，现在向右（顺时针）转一格旋钮 {n}', { n: knobCalib.knob + 1 })
+                            : t('第 1 步：向左（逆时针）慢慢转一格旋钮 {n}', { n: knobCalib.knob + 1 })}
+                        </div>
+                        <div className="text-[11px] text-gray-400 mt-0.5">
+                          {knobCalib.phase === 'right' ? t('第 2 步 / 共 2 步') : t('第 1 步 / 共 2 步：总共要向左、向右各转一格，才能判断方向')}
+                        </div>
                         <div className="text-gray-500 mt-1">
                           {t('当前：左转={a} / 右转={b}（两者必须不同才能判断）', {
                             a: describeAction(knobCalib.slots[0]),
