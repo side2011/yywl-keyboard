@@ -1309,7 +1309,7 @@ export default function BtConfigurator() {
 
       <div className="flex flex-col lg:flex-row gap-4">
         {/* ==== 左栏 ==== */}
-        <div className={`${knobCount > 0 ? 'lg:w-[420px] xl:w-[460px]' : 'lg:w-[320px]'} flex-shrink-0 space-y-4`}>
+        <div className={`${knobCount > 0 ? 'lg:w-[420px] xl:w-[460px]' : 'lg:w-[320px]'} flex-shrink-0 space-y-4 lg:sticky lg:top-[64px] lg:self-start lg:max-h-[calc(100vh-80px)] lg:overflow-y-auto lg:overscroll-contain lg:pr-1 lg:z-10`}>
           {/* 按键列表 */}
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
             <div className="flex items-center justify-between mb-4">
