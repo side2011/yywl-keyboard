@@ -61,6 +61,7 @@
     <span class="badge">Windows · macOS · Linux</span>
     <span class="badge" id="verBadge">版本读取中…</span>
   </div>
+  <div><a href="#" id="langToggle" style="color:#fff;font-size:.82rem;opacity:.85">English</a></div>
 </div>
 
 <div class="container">
@@ -287,6 +288,318 @@
 </div>
 
 <script>
+/* 下载页语言：跟随主程序的语言设置（localStorage 'yywl-lang'：zh / en），
+   没有设置时按浏览器语言判断（中文→中文，其余→英文），与主程序保持一致。 */
+(function () {
+  var EN = {
+  "← 返回配置工具": "← Back to configurator",
+  "🖥️ 下载桌面版": "🖥️ Download desktop app",
+  "把整个配置工具打包成一个程序，": "Everything in one program — ",
+  "内网可用、完全离线": "works on intranet, fully offline",
+  "，不依赖浏览器": " — no browser needed",
+  "版本读取中…": "Loading version…",
+  "🔍 正在识别你的系统…": "🔍 Detecting your system…",
+  "桌面版安装包": "Desktop package",
+  "请稍候…": "Please wait…",
+  "⬇ 下载": "⬇ Download",
+  "📦 全部平台": "📦 All platforms",
+  "💡 不确定选哪个？": "💡 Not sure which one?",
+  "几乎都是 64 位；": " is almost always 64-bit; ",
+  "看左上角苹果菜单 →「关于本机」， Apple M1/M2/M3/M4 选": " open the Apple menu → “About This Mac”: Apple M1/M2/M3/M4 → ",
+  "Apple 芯片": "Apple silicon",
+  "，Intel 选": ", Intel → ",
+  "Intel 芯片": "Intel",
+  "🩺 运行环境自检（Win7 / XP 用户必备）": "🩺 Environment self-check (for Win7 / XP)",
+  "键盘插上没反应、提示「无法识别的 USB 设备」、或者网页打不开？先跑一遍自检， 它会告诉你系统 / 浏览器 / USB 控制器有没有问题，以及": "Keypad not responding, “Unrecognized USB device”, or the web page won’t open? Run the self-check first — it reports whether your OS / browser / USB controller is at fault, and ",
+  "键盘有没有被系统识别成\"键盘\"": "whether the keypad is recognized as a keyboard",
+  "（绑定 kbdhid 驱动）。": " (bound to the kbdhid driver).",
+  "⬇ 下载自检工具（zip，约 7 KB）": "⬇ Download the self-check (zip, ~7 KB)",
+  "免安装 · 不修改系统设置 · 只生成一份 txt 报告": "No install · no system changes · only writes a txt report",
+  "用法": "How to use",
+  "说明": "Details",
+  "解压后双击": "Unzip, then double-click ",
+  "运行环境自检.bat": "运行环境自检.bat",
+  "（若中文名乱码，双击": " (if the Chinese name is garbled, double-click ",
+  "等 10 秒左右，窗口中显示检查结果": "Wait ~10 seconds; results appear in the window",
+  "同目录会生成": "A file is created next to it: ",
+  "yywl-环境自检-<时间>.txt": "yywl-环境自检-<时间>.txt",
+  "，发给技术支持即可": " and send it to support.",
+  "Win7 / XP 用户注意": "Win7 / XP users:",
+  "：HID 键盘": ": an HID keyboard ",
+  "不需要装驱动": "needs no driver",
+  "。请务必插": ". Please plug into ",
+  "USB2.0 黑色接口": "a black USB 2.0 port",
+  "（蓝色 USB3.0 口在 Win7 上常因缺驱动直接不识别）； 另外 Win7/XP 打不开网页配置工具，请在 Win10 电脑上配好按键，配置存在键盘里，插回旧电脑照常使用。": " (blue USB 3.0 ports often fail on Win7 due to missing drivers). Win7/XP cannot open the web configurator — configure the keys on a Win10 PC first; settings are stored in the keypad and still work on the old PC.",
+  "📌 安装与使用": "📌 Install & use",
+  "平台": "Platform",
+  "步骤": "Steps",
+  "解压 zip → 双击": "Unzip → double-click ",
+  "YYWL键盘配置工具.exe": "YYWL键盘配置工具.exe",
+  "（免安装，不用管理员权限）": " (portable, no admin rights needed)",
+  "① 先选对版本": "① Pick the right build",
+  "：左上角苹果菜单 →「关于本机」，Apple M 芯片选「Apple 芯片」版，Intel 选「Intel 芯片」版": ": Apple menu → “About This Mac”; Apple M → the Apple silicon build, Intel → the Intel build",
+  "② 解压": "② Unzip",
+  "，把 .app 拖到「应用程序」": ", drag the .app into Applications",
+  "③ 首次打开被拦截时，任选一种": "③ If the first launch is blocked, use any one of:",
+  "最简单": "Easiest",
+  "：解压后先双击压缩包里的": ": first double-click the included ",
+  "首次打开请双击我.command": "首次打开请双击我.command",
+  "，它会自动解除限制并打开程序": " — it clears the quarantine and opens the app",
+  "&nbsp;&nbsp;• 右键（或按住 Control 点击）.app →": "• Right-click (or Control-click) the .app →",
+  "打开": "Open",
+  "→ 弹窗里再点「打开」": " → click “Open” in the dialog",
+  "&nbsp;&nbsp;• 打开「系统设置 → 隐私与安全性」，拉到底部，点「仍要打开」，输入开机密码": "• System Settings → Privacy & Security, scroll to the bottom, click “Open Anyway”, enter your password",
+  "&nbsp;&nbsp;• 终端执行：": "• Or run in Terminal: ",
+  "若提示「已损坏，应移到废纸篓」，也用上面最后那条命令即可。": "If it says “damaged, move to Trash”, the last command above fixes it too.",
+  "给 AppImage 加可执行权限：": "Make it executable: ",
+  "，然后双击或命令行运行": ", then double-click or run from a terminal",
+  "⚠️ 程序": "⚠️ The app ",
+  "未购买 Apple / Windows 代码签名证书": "has no Apple / Windows code-signing certificate",
+  "（一年约 ¥700 / $99），所以： Windows 首次运行会提示\"未知发布者\"（点「更多信息」→「仍要运行」）； macOS 首次打开需右键→打开，M 系列芯片若提示\"已损坏\"请用上面的": " (≈ ¥700 / $99 per year), so: Windows shows “Unknown publisher” on first run (click “More info” → “Run anyway”); macOS needs right-click → Open, and on M-series if it says “damaged” use the ",
+  "命令。 这些只是系统的安全提示，": " command above. These are only OS security prompts — ",
+  "不代表文件有问题": "they do not mean the file is unsafe",
+  "✅ 桌面版与网页版界面、功能完全一致，配置数据各自独立。": "✅ The desktop and web versions have identical UI and features; their configuration data is separate.",
+  "✅ 内网批量部署：解压后整个文件夹拷到目标电脑即可。": "✅ LAN mass deployment: unzip and copy the whole folder to each PC.",
+  "🀄 国产操作系统（信创）用户": "🀄 Domestic OS (Xinchuang) users",
+  "麒麟、统信 UOS、深度等国产系统本质上是 Linux，但": "Kylin, UOS, deepin etc. are Linux, but ",
+  "直接跑 AppImage 经常起不来": "AppImage often fails to start there",
+  "（缺 FUSE、/home 被设成 noexec、系统禁用了 user namespace 导致沙箱报错）。 所以这里单独做了两个包：": " (no FUSE, /home mounted noexec, or user namespaces disabled so the sandbox errors). So two extra packages are provided: ",
+  "（推荐）deb 一键安装版": "(recommended) one-click .deb installer",
+  "—— 双击安装、输一次密码，": " — double-click, enter your password once, ",
+  "权限自动配好": "permissions are configured automatically",
+  "，装完从开始菜单打开就能连键盘；以及": "; open it from the start menu and connect the keypad. Also: ",
+  "便携版": "portable build",
+  "（解压即用，但需要手动配权限）。": " (unzip and run; permissions set up manually).",
+  "银河麒麟 V10": "Kylin V10",
+  "中标麒麟 NeoKylin": "NeoKylin",
+  "统信 UOS": "UnionTech UOS",
+  "深度 deepin": "deepin",
+  "优麒麟 UbuntuKylin": "UbuntuKylin",
+  "✅ 最省事：下载 deb 双击安装（推荐给不熟悉命令行的用户）": "✅ Easiest: download the .deb and double-click to install (recommended if you are not comfortable with the terminal)",
+  "① 下载": "① Download ",
+  "deb 一键安装版": "the one-click .deb",
+  "（下面「国产系统」栏里）": " (in the “Domestic OS” list below)",
+  "② 双击安装包 → 输入": "② Double-click the package → enter ",
+  "管理员密码": "your admin password",
+  "→ 等待完成": " → wait for it to finish",
+  "③ 从": "③ From the ",
+  "开始菜单": "start menu",
+  "打开「YYWL 键盘配置工具」，插上键盘直接点连接即可": " open YYWL Keyboard Configurator, plug in the keypad and click Connect",
+  "安装包会自动写好 udev 权限规则，不用打开终端、不用复制命令。": "The package writes the udev rules for you — no terminal, no commands to copy.",
+  "⚠️ 若 UOS/麒麟 提示「": "⚠️ If UOS/Kylin warns “",
+  "安装包没有有效的数字签名": "the package has no valid digital signature",
+  "」：这是系统默认策略，不是包坏了 —— 点弹窗里的「前往」→ 安全中心把本程序设为允许，再双击安装即可。": "”: that is the OS default policy, not a broken package — click “Go there” in the dialog, allow the app in Security Center, then install again.",
+  "查看图文步骤 →": "See the illustrated steps →",
+  "中科方德": "Fangde",
+  "红旗 Linux": "Red Flag Linux",
+  "麒麟信安": "Kylinsec",
+  "普华 / 一铭 / 新支点": "PowerUOS / Yiming / Xinzdx",
+  "① 先查 CPU 架构": "① Check the CPU architecture",
+  "打开终端（Ctrl+Alt+T），执行：": "Open a terminal (Ctrl+Alt+T) and run:",
+  "终端输出": "Output",
+  "对应 CPU": "CPU",
+  "能不能用": "Supported?",
+  "Intel / AMD / 兆芯 / 海光": "Intel / AMD / Zhaoxin / Hygon",
+  "直接下载 Linux 版": "Download the Linux build",
+  "飞腾 Phytium / 鲲鹏 Kunpeng": "Phytium / Kunpeng",
+  "⚠️ 需 ARM64 专用包，请联系我们": "⚠️ Needs the ARM64 package — contact us",
+  "龙芯 Loongson": "Loongson",
+  "❌ 暂不支持": "❌ Not supported yet",
+  "龙芯旧款 / 申威 Sunway": "Older Loongson / Sunway",
+  "② 运行国产系统便携版（推荐）": "② Run the portable build (recommended)",
+  "解压后进目录，执行下面两步（第一步只需做一次，会要一次管理员密码）：": "Unzip, cd into the folder and run these two steps (step 1 once; it asks for the admin password):",
+  "# 1) 配置键盘访问权限（只需一次） ./install-hid.sh # 2) 启动 ./run.sh": "# 1) grant keypad access (once) ./install-hid.sh # 2) start ./run.sh",
+  "双击": "Double-click ",
+  "选「在终端中运行」也可以。包内附": " and choose “Run in Terminal” also works. The package includes ",
+  "README-国产系统.txt": "README-国产系统.txt",
+  "， 含 noexec / 闪退 / 连不上键盘等问题的处理办法。": ", covering noexec, crashes, and keypad-connection issues.",
+  "③ 如果你更习惯 AppImage": "③ If you prefer AppImage",
+  "通用 Linux 版仍提供 AppImage，但它依赖系统有 FUSE；缺 FUSE 时加参数绕过：": "The generic Linux build is still available as AppImage, but it needs FUSE; without FUSE use:",
+  "国产系统上的常见问题": "Common issues on domestic OS",
+  "安全中心拦截": "Security Center blocks it",
+  "：麒麟/UOS 的「安全中心」「应用防护」可能拦截未知程序，需在弹窗里选「允许」或加白名单。": ": Kylin/UOS Security Center may block unknown apps — choose “Allow” or whitelist it.",
+  "提示 noexec": "noexec error",
+  "：/home 被设成禁止执行程序（等保加固常见），按": ": /home is mounted noexec (common after hardening); follow ",
+  "的提示把目录拷到": "’s hint and copy the folder to ",
+  "即可，只需一次管理员密码。": "; one admin password is enough.",
+  "连不上键盘（权限）": "Cannot connect the keypad (permissions)",
+  "：Linux 需要一条 udev 规则，": ": Linux needs a udev rule; ",
+  "不是管理员账号也能装，但要输一次管理员密码": "it installs without an admin account, but asks for the admin password once",
+  "或": "or",
+  "修复键盘权限.desktop": "修复键盘权限.desktop",
+  "② 右键 → 属性 → 权限 → 勾选「允许作为程序执行」": "② Right-click → Properties → Permissions → tick “Allow executing file as program”",
+  "③ 双击运行；弹窗里输入": "③ Double-click to run; enter ",
+  "（不是 root 密码）": " (not the root password)",
+  "④ 拔插键盘 USB 线，重新打开配置页": "④ Replug the keypad USB cable and reopen the config page",
+  "怎么判断成没成功：": "How to tell if it worked:",
+  "· 成功 → 窗口里显示": "· Success → the window shows ",
+  "✅ 权限配置完成": "✅ Permissions configured",
+  "，之后": ", then ",
+  "权限是": " permissions are ",
+  "· 没成功 → 出现": "· Failed → you see ",
+  "认证失败": "authentication failed",
+  "，说明当前账号没有管理员权限，规则没写进去": " — the current account has no admin rights and the rule was not written",
+  "若提示「无 root 权限 / 不是 sudoer」：": "If it says “no root privileges / not a sudoer”:",
+  "· 控制中心 → 通用 →": "· Control Center → General → ",
+  "开发者模式": "Developer Mode",
+  "，开启后再运行一次；": ", enable it and run again;",
+  "· 或让 IT 管理员执行脚本里那条命令（一条就够）；": "· or have IT run the single command from the script;",
+  "· 或": "· or ",
+  "临时以管理员身份启动桌面版": "start the desktop app as admin temporarily",
+  "pkexec ./YYWL快速配置": "pkexec ./YYWL快速配置",
+  "（AppImage 同理），不改 udev 也能用。": " (same for AppImage) — works without changing udev.",
+  "桌面版也一样要这条规则": "The desktop app needs the same rule",
+  "：桌面版读设备走 hidraw，权限规则和浏览器共用同一条 udev 规则；配好后浏览器和桌面版都能用。": ": it reads devices via hidraw, sharing the same udev rule as the browser; once set, both work.",
+  "龙芯（loongarch64）": "Loongson (loongarch64)",
+  "：Electron 暂无官方支持，请把": ": no official Electron support yet — please send ",
+  "结果发给我们。": " to us.",
+  "⚡ 扩展动作（桌面版专属）": "⚡ Extended actions (desktop only)",
+  "键盘本身只能发标准按键，": "The keypad itself only sends standard keys and ",
+  "做不到": "cannot",
+  "打开文件夹、开网址、粘贴一段文字或图片、按坐标点击鼠标。 这些由": " open folders, open URLs, paste text or images, or click at coordinates. Those are handled by ",
+  "桌面版的后台程序": "the desktop background helper",
+  "监听一个\"保留热键\"来完成——所以": " listening for a reserved hotkey — so ",
+  "桌面版必须在后台运行": "the desktop app must run in the background",
+  "能做什么": "Action",
+  "打开文件夹 / 文件": "Open folder / file",
+  "一键打开报价单目录、模板文件等": "Open a quotes folder, template file, etc. in one press",
+  "打开网址": "Open URL",
+  "打开公司系统、常用网页": "Open internal systems or frequent pages",
+  "粘贴文字": "Paste text",
+  "地址、单号、整段话（": "Addresses, order numbers, whole paragraphs (",
+  "支持中文": "Chinese supported",
+  "，走剪贴板粘贴）": ", pasted via the clipboard)",
+  "粘贴图片": "Paste image",
+  "把签名图、产品图直接粘到微信/Word 里": "Paste a signature or product image into WeChat/Word",
+  "鼠标点击 + 组合键": "Mouse click + shortcut",
+  "按坐标点击后再按 Ctrl+Enter 等，可多步串联": "Click at a position then press Ctrl+Enter etc.; steps can be chained",
+  "网页版看不到这个功能": "Not available on the web version",
+  "——浏览器无法监听全局按键，也不能操作鼠标键盘。": " — browsers cannot listen for global hotkeys or control the mouse/keyboard.",
+  "需要的话请下载桌面版：装好后在菜单": "If you need it, install the desktop app: after installation, go to menu ",
+  "文件 → 扩展动作": "File → Extended actions",
+  "里配置，程序会自动最小化到托盘常驻。": " to configure it; the app minimizes to the tray and stays running.",
+  "⚠️ 首次使用注意：": "⚠️ First use: ",
+  "会要一次「辅助功能 / 输入监控」授权；": " will ask for Accessibility / Input Monitoring permission; ",
+  "国产 Linux": "domestic Linux",
+  "需要 X11 会话（Wayland 下模拟输入受限）； 部分安全软件可能拦截模拟输入，需加白名单。": " needs an X11 session (input injection is limited on Wayland); some security software may block input injection — whitelist it.",
+  "⬇ 去下载桌面版": "⬇ Get the desktop app",
+  "🔐 版本与校验": "🔐 Version & checksums",
+  "加载中…": "Loading…",
+  "💡 企业内网分发时，可用 SHA256 校验安装包是否被篡改：": "💡 For intranet distribution, verify with SHA256 that the package is unmodified:",
+  "certutil -hashfile 文件名 SHA256": "certutil -hashfile <file> SHA256",
+  "shasum -a 256 文件名": "shasum -a 256 <file>",
+  "多功能小键盘配置工具": "Multi-functional keypad configurator",
+  "技术支持 QQ：": "Support QQ:",
+  "返回配置工具": "Back to configurator",
+  "使用说明": "User guide",
+  "下载": "Download",
+  "尚未发布": "Not released yet",
+  "下载桌面版 - 多功能小键盘配置工具": "Download desktop app - Keypad Configurator",
+  "版本": "Version",
+  "构建": "build",
+  "✅ 检测到：": "✅ Detected: ",
+  "（Linux 内核）—— 请按下面步骤确认 CPU 架构后再下载": " (Linux kernel) — confirm the CPU architecture below before downloading",
+  " · Linux 系": " · Linux",
+  "📱 检测到移动设备": "📱 Mobile device detected",
+  "请在电脑上打开本页面": "Please open this page on a computer",
+  "桌面版只能在 Windows / macOS / Linux 电脑上安装。": "The desktop app can only be installed on Windows / macOS / Linux computers.",
+  "仅支持电脑": "Desktop only",
+  "❓ 未能识别系统": "❓ Unknown OS",
+  "请从下方列表选择": "Pick from the list below",
+  "你的系统不在自动识别范围内，请手动选择对应平台。": "Your OS is not auto-detected; please choose the right platform manually.",
+  "请手动选择": "Choose manually",
+  "该平台尚未发布": "Not released for this platform yet",
+  "提示：如果你的 Mac 是 Apple 芯片但这里显示 Intel 版，请在下方选「Apple 芯片」版本。": "Tip: if your Mac has Apple silicon but this shows the Intel build, choose “Apple silicon” below.",
+  "国产系统请先在终端执行 uname -m：输出 x86_64 可直接用此包（兆芯/海光/Intel/AMD 机器）；输出 aarch64（飞腾/鲲鹏）或 loongarch64（龙芯）需单独构建，请把结果发给我们。详见下方「国产操作系统」说明。": "On domestic OS, run uname -m first: x86_64 → use this package (Zhaoxin/Hygon/Intel/AMD); aarch64 (Phytium/Kunpeng) or loongarch64 (Loongson) needs a separate build — send us the output. See “Domestic OS” below.",
+  "暂无可下载的安装包。": "No packages to download yet.",
+  "文件：": "File: ",
+  "复制": "Copy",
+  "已复制": "Copied",
+  "⚠️ 页面初始化失败": "⚠️ Page failed to initialize",
+  "请刷新重试": "Please refresh and try again",
+  "Windows 10 / 11（64 位）": "Windows 10 / 11 (64-bit)",
+  "macOS · Intel 芯片": "macOS · Intel",
+  "macOS · Apple 芯片（M 系列）": "macOS · Apple silicon (M series)",
+  "Linux（AppImage）": "Linux (AppImage)",
+  "Linux（deb 安装包）": "Linux (deb package)",
+  "国产系统 · ARM64（飞腾 / 鲲鹏）deb": "Domestic OS · ARM64 (Phytium / Kunpeng) deb",
+  "国产系统 · x86_64（麒麟 / UOS 便携版）": "Domestic OS · x86_64 (Kylin / UOS portable)",
+  "国产系统 · ARM64（飞腾 / 鲲鹏）": "Domestic OS · ARM64 (Phytium / Kunpeng)",
+  "免安装绿色版，解压即用": "Portable build, unzip and run",
+  "首次打开：右键 → 打开；或双击包内「首次打开请双击我.command」": "First launch: right-click → Open, or double-click the included 首次打开请双击我.command",
+  "chmod +x 后运行": "chmod +x then run",
+  "双击安装即自动写好 udev 规则": "Double-click to install; udev rules are written automatically",
+  "解压即用，无需安装": "Unzip and run, no installation needed",
+  "• 右键（或按住 Control 点击）.app →": "• Right-click (or Control-click) the .app →",
+
+  "• 打开「系统设置 → 隐私与安全性」，拉到底部，点「仍要打开」，输入开机密码": "• System Settings → Privacy & Security, scroll to the bottom, click “Open Anyway”, enter your password",
+
+  "• 终端执行：": "• Or run in Terminal: "
+};
+  var lang = 'zh';
+  try {
+    var saved = localStorage.getItem('yywl-lang');
+    if (saved === 'zh' || saved === 'en') lang = saved;
+  } catch (e) { /* 忽略 */ }
+  if (!localStorage.getItem) { /* 忽略 */ }
+  if (lang !== 'en' && lang !== 'zh') lang = 'zh';
+  // 没存过语言时按浏览器语言
+  var hasSaved = false;
+  try { hasSaved = !!localStorage.getItem('yywl-lang'); } catch (e) { /* 忽略 */ }
+  if (!hasSaved) {
+    var nav = (navigator.language || navigator.userLanguage || '').toLowerCase();
+    lang = nav.indexOf('zh') === 0 ? 'zh' : 'en';
+  }
+
+  function T(key) {
+    if (lang !== 'en') return key;
+    return Object.prototype.hasOwnProperty.call(EN, key) ? EN[key] : key;
+  }
+  window.__DL_T = T;
+  window.__DL_LANG = lang;
+
+  function norm(s) { return String(s).replace(/\s+/g, ' ').trim(); }
+  function applyStatic() {
+    if (lang !== 'en') return;
+    document.documentElement.setAttribute('lang', 'en');
+    document.title = T('下载桌面版 - 多功能小键盘配置工具') || 'Download desktop app - Keypad Configurator';
+    var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+    var node;
+    while ((node = walker.nextNode())) {
+      var raw = node.nodeValue;
+      var key = norm(raw);
+      if (!key) continue;
+      var en = EN[key];
+      if (en !== undefined && en !== key) {
+        var lead = (raw.match(/^\s*/) || [''])[0];
+        var trail = (raw.match(/\s*$/) || [''])[0];
+        node.nodeValue = lead + en + trail;
+      }
+    }
+  }
+
+  function setupToggle() {
+    var el = document.getElementById('langToggle');
+    if (!el) return;
+    el.textContent = lang === 'en' ? '中文' : 'English';
+    el.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      var next = lang === 'en' ? 'zh' : 'en';
+      try { localStorage.setItem('yywl-lang', next); } catch (e) { /* 忽略 */ }
+      location.reload();
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { applyStatic(); setupToggle(); });
+  } else {
+    applyStatic();
+    setupToggle();
+  }
+})();
+</script>
+
+<script>
 (function () {
   // 兜底数据：即使 manifest.json 拉取失败，页面依然可用
   var FALLBACK = {
@@ -301,6 +614,7 @@
   };
 
   var OS_LABEL = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
+  var T = window.__DL_T || function (s) { return s; };
   var $ = function (id) { return document.getElementById(id); };
 
   function mb(n) { return n ? (n / 1048576).toFixed(1) + ' MB' : ''; }
@@ -376,14 +690,14 @@
   function pkgCard(pkg) {
     var el = document.createElement('div');
     el.className = 'pkg' + (pkg.available ? ' on' : '');
-    var size = pkg.available && pkg.size ? mb(pkg.size) : (pkg.note || '尚未发布');
+    var size = pkg.available && pkg.size ? mb(pkg.size) : T(pkg.note || '尚未发布');
     el.innerHTML =
-      '<div class="name">' + pkg.label + '</div>' +
+      '<div class="name">' + T(pkg.label) + '</div>' +
       '<div class="sub">' + (pkg.arch === 'arm64' ? 'ARM64' : 'x64') + ' · ' + size + '</div>' +
       '<div class="row">' +
         (pkg.available
-          ? '<a class="mini" href="' + fileUrl(pkg) + '" download>下载</a>'
-          : '<span class="mini off">尚未发布</span>') +
+          ? '<a class="mini" href="' + fileUrl(pkg) + '" download>' + T('下载') + '</a>'
+          : '<span class="mini off">' + T('尚未发布') + '</span>') +
       '</div>';
     return el;
   }
@@ -392,7 +706,7 @@
     var mf = await loadManifest();
     var det = await detect();
 
-    $('verBadge').textContent = '版本 ' + mf.version + (mf.webBuildId ? ' · 构建 ' + mf.webBuildId : '') + (mf.updated ? ' · ' + mf.updated : '');
+    $('verBadge').textContent = T('版本') + ' ' + mf.version + (mf.webBuildId ? ' · ' + T('构建') + ' ' + mf.webBuildId : '') + (mf.updated ? ' · ' + mf.updated : '');
 
     // 国产系统: 高亮下方说明卡片, 并在推荐区标注品牌
     if (det.domestic) {
@@ -401,46 +715,45 @@
       var brand = $('domesticBrand');
       if (brand) {
         brand.style.display = 'block';
-        brand.textContent = '✅ 检测到：' + det.domestic + '（Linux 内核）—— 请按下面步骤确认 CPU 架构后再下载';
+        brand.textContent = T('✅ 检测到：') + det.domestic + T('（Linux 内核）—— 请按下面步骤确认 CPU 架构后再下载');
       }
     }
 
     // 推荐区
     var rec = pick(mf, det);
     if (det.mobile) {
-      $('detected').textContent = '📱 检测到移动设备';
-      $('recTitle').textContent = '请在电脑上打开本页面';
-      $('recMeta').textContent = '桌面版只能在 Windows / macOS / Linux 电脑上安装。';
+      $('detected').textContent = T('📱 检测到移动设备');
+      $('recTitle').textContent = T('请在电脑上打开本页面');
+      $('recMeta').textContent = T('桌面版只能在 Windows / macOS / Linux 电脑上安装。');
       $('recBtn').className = 'dl disabled';
-      $('recBtn').textContent = '仅支持电脑';
+      $('recBtn').textContent = T('仅支持电脑');
     } else if (!rec) {
-      $('detected').textContent = '❓ 未能识别系统';
-      $('recTitle').textContent = '请从下方列表选择';
-      $('recMeta').textContent = '你的系统不在自动识别范围内，请手动选择对应平台。';
+      $('detected').textContent = T('❓ 未能识别系统');
+      $('recTitle').textContent = T('请从下方列表选择');
+      $('recMeta').textContent = T('你的系统不在自动识别范围内，请手动选择对应平台。');
       $('recBtn').className = 'dl disabled';
-      $('recBtn').textContent = '请手动选择';
+      $('recBtn').textContent = T('请手动选择');
     } else {
-      var osText = det.domestic ? (det.domestic + ' · Linux 系') : OS_LABEL[det.os];
-      $('detected').textContent = '✅ 检测到：' + osText + (det.arch === 'arm64' ? ' · ARM64' : ' · x64');
-      $('recTitle').textContent = rec.label;
-      $('recMeta').textContent = '版本 ' + mf.version +
+      var osText = det.domestic ? (det.domestic + T(' · Linux 系')) : OS_LABEL[det.os];
+      $('detected').textContent = T('✅ 检测到：') + osText + (det.arch === 'arm64' ? ' · ARM64' : ' · x64');
+      $('recTitle').textContent = T(rec.label);
+      $('recMeta').textContent = T('版本') + ' ' + mf.version +
         (rec.available && rec.size ? ' · ' + mb(rec.size) : '') +
-        (rec.note ? ' · ' + rec.note : '');
+        (rec.note ? ' · ' + T(rec.note) : '');
       if (rec.available) {
         $('recBtn').className = 'dl';
-        $('recBtn').textContent = '⬇ 下载 ' + OS_LABEL[det.os] + ' 版';
+        $('recBtn').textContent = T('⬇ 下载') + ' ' + OS_LABEL[det.os];
         $('recBtn').href = fileUrl(rec);
         $('recBtn').setAttribute('download', '');
       } else {
         $('recBtn').className = 'dl disabled';
-        $('recBtn').textContent = '该平台尚未发布';
+        $('recBtn').textContent = T('该平台尚未发布');
       }
       if (det.os === 'macos') {
-        $('recNote').textContent = '提示：如果你的 Mac 是 Apple 芯片但这里显示 Intel 版，请在下方选「Apple 芯片」版本。';
+        $('recNote').textContent = T('提示：如果你的 Mac 是 Apple 芯片但这里显示 Intel 版，请在下方选「Apple 芯片」版本。');
       }
       if (det.domestic) {
-        $('recNote').textContent = '国产系统请先在终端执行 uname -m：输出 x86_64 可直接用此包（兆芯/海光/Intel/AMD 机器）；' +
-          '输出 aarch64（飞腾/鲲鹏）或 loongarch64（龙芯）需单独构建，请把结果发给我们。详见下方「国产操作系统」说明。';
+        $('recNote').textContent = T('国产系统请先在终端执行 uname -m：输出 x86_64 可直接用此包（兆芯/海光/Intel/AMD 机器）；输出 aarch64（飞腾/鲲鹏）或 loongarch64（龙芯）需单独构建，请把结果发给我们。详见下方「国产操作系统」说明。');
       }
     }
 
@@ -453,14 +766,14 @@
       list.forEach(function (p) {
         var el = document.createElement('div');
         el.className = 'pkg' + (p.available ? ' on' : '');
-        var size = p.available && p.size ? mb(p.size) : (p.note || '尚未发布');
+        var size = p.available && p.size ? mb(p.size) : T(p.note || '尚未发布');
         el.innerHTML =
-          '<div class="name">' + p.label + '</div>' +
+          '<div class="name">' + T(p.label) + '</div>' +
           '<div class="sub">' + (p.arch === 'arm64' ? 'ARM64' : 'x86_64') + ' · ' + size + '</div>' +
           '<div class="row">' +
             (p.available
-              ? '<a class="mini" href="' + fileUrl(p) + '" download>下载</a>'
-              : '<span class="mini off">尚未发布</span>') +
+              ? '<a class="mini" href="' + fileUrl(p) + '" download>' + T('下载') + '</a>'
+              : '<span class="mini off">' + T('尚未发布') + '</span>') +
           '</div>';
         wrap.appendChild(el);
       });
@@ -472,23 +785,23 @@
     // SHA256 列表
     var rows = mf.packages.filter(function (p) { return p.available; });
     if (!rows.length) {
-      $('shaList').textContent = '暂无可下载的安装包。';
+      $('shaList').textContent = T('暂无可下载的安装包。');
     } else {
       $('shaList').innerHTML = rows.map(function (p) {
         return '<div style="margin-bottom:10px">' +
-          '<div style="font-weight:700;color:#334155">' + p.label + '</div>' +
-          '<div style="margin-top:4px">文件：<code>' + p.file + '</code>' +
+          '<div style="font-weight:700;color:#334155">' + T(p.label) + '</div>' +
+          '<div style="margin-top:4px">' + T('文件：') + '<code>' + p.file + '</code>' +
           (p.size ? ' · ' + mb(p.size) : '') + '</div>' +
           (p.sha256
             ? '<div style="margin-top:4px">SHA256：<code>' + p.sha256 + '</code> ' +
-              '<button class="copy" data-sha="' + p.sha256 + '">复制</button></div>'
+              '<button class="copy" data-sha="' + p.sha256 + '">' + T('复制') + '</button></div>'
             : '') +
           '</div>';
       }).join('');
       Array.prototype.forEach.call(document.querySelectorAll('.copy'), function (btn) {
         btn.addEventListener('click', function () {
           var sha = btn.getAttribute('data-sha');
-          var done = function () { btn.textContent = '已复制'; setTimeout(function () { btn.textContent = '复制'; }, 1500); };
+          var done = function () { btn.textContent = T('已复制'); setTimeout(function () { btn.textContent = T('复制'); }, 1500); };
           if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(sha).then(done).catch(done);
           } else {
@@ -504,8 +817,8 @@
 
   boot().catch(function (e) {
     console.error('[download] 初始化失败:', e);
-    $('detected').textContent = '⚠️ 页面初始化失败';
-    $('recTitle').textContent = '请刷新重试';
+    $('detected').textContent = T('⚠️ 页面初始化失败');
+    $('recTitle').textContent = T('请刷新重试');
     $('recMeta').textContent = String(e && e.message || e);
   });
 })();
