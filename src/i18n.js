@@ -644,6 +644,11 @@ const en = {
   '浏览器': 'Browser',
   '窗口与系统': 'Windows & System',
   '导航': 'Navigation',
+  '按住修饰键的时长': 'Modifier hold time',
+  '例如 200ms：按住 Ctrl → 等 200ms → 按下/松开 C → 松开 Ctrl': 'e.g. 200ms: hold Ctrl → wait 200ms → press/release C → release Ctrl',
+  '槽位不够（需要 {n} 个，剩余 {left} 个）': 'Not enough slots (need {n}, {left} left)',
+  '蓝牙多键合一是整组触发（修饰键与主键同时按下），没有单独"按住修饰键再松开"的步骤；需要逐键时长请用新协议（版本2.0）的宏。': 'Bluetooth multi-key triggers the whole combo (modifiers + key pressed together) and has no separate press/release steps; use the new-protocol (v2.0) macro when you need per-step timing.',
+  '旧协议多键合一是一个统一修饰位 + 按键序列，没有单独的按住/松开步骤；选中快捷键会把修饰键和主键一起写入。': 'The legacy multi-key is one global modifier plus a key sequence, with no separate press/release steps; picking a shortcut writes the modifier and key together.',
 };
 
 /**
