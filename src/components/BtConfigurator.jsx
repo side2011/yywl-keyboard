@@ -613,6 +613,20 @@ export default function BtConfigurator() {
     return n + count;
   }, 0);
   const multiSlotLeft = 18 - multiSlotUsed(currentMultiKeys());
+  // 快捷键搜索 → 多键合一追加一组（mask = 修饰位，keyCode = 主键）
+  const applyShortcutToMulti = (h) => {
+    const list = [...currentMultiKeys()];
+    const mask = h.modifier || 0;
+    const need = 1 + [0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80].reduce((acc, b) => acc + ((mask & b) ? 1 : 0), 0);
+    if (multiSlotUsed(list) + need > 18) {
+      toast.error(t('槽位不够（需要 {n} 个，剩余 {left} 个）', { n: need, left: multiSlotLeft }), { id: 'bt-multi-full' });
+      return;
+    }
+    list.push({ mask, keyCode: h.keyCode, delay: 50 });
+    updateConfig({ mode: MODE.MULTI, multiKeys: list });
+    setMultiIndex(list.length - 1);
+  };
+
   const addMultiKey = () => {
     const list = [...currentMultiKeys()];
     if (multiSlotUsed(list) >= 18) {
@@ -1596,9 +1610,6 @@ export default function BtConfigurator() {
             {/* 键盘 */}
             {activeTab === MODE.KEY && (
               <div>
-                <div className="mb-4">
-                  <ShortcutSearch onApply={(h) => updateConfig({ mode: MODE.KEY, keyCode: h.keyCode, modifierMask: h.modifier || 0 })} />
-                </div>
                 <div className="mb-3">
                   <label className="text-base font-bold text-gray-700 block mb-2">{t('修饰键（可多选）')}</label>
                   <div className="flex flex-wrap gap-2">
@@ -1648,6 +1659,12 @@ export default function BtConfigurator() {
             {/* 多键合一：一个按键里按顺序装最多 18 个键（蓝牙协议就是 mode 1 + 多个组） */}
             {activeTab === MODE.MULTI && (
               <div>
+                <div className="mb-4 p-4 bg-indigo-50/40 rounded-xl border border-indigo-200">
+                  <ShortcutSearch onApply={applyShortcutToMulti} />
+                  <div className="mt-2 text-[11px] text-gray-500 leading-relaxed">
+                    {t('蓝牙多键合一是整组触发（修饰键与主键同时按下），没有单独"按住修饰键再松开"的步骤；需要逐键时长请用新协议（版本2.0）的宏。')}
+                  </div>
+                </div>
                 <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
                   <label className="text-base font-bold text-gray-700">
                     {t('多键合一（最多 18 个槽位，按顺序依次触发；每个键位和每个修饰键各占 1 个）')}
