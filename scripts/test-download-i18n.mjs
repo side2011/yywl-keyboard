@@ -1,0 +1,94 @@
+// 回归：桌面版下载页（public/download.html）要跟随主程序语言设置
+//   主程序语言存 localStorage 'yywl-lang'（zh/en），没存过按浏览器语言；
+//   下载页以前是纯静态中文，切英文后仍是中文。
+import { readFileSync } from 'node:fs';
+
+let pass = 0; let fail = 0;
+const check = (name, ok, extra = '') => {
+  if (ok) { pass += 1; console.log('  ✓ ' + name); }
+  else { fail += 1; console.log('  ✗ ' + name + (extra ? '  → ' + extra : '')); }
+};
+
+const html = readFileSync('public/download.html', 'utf8');
+
+// ---- 1) 语言来源与主程序一致 ----
+check('读取 localStorage 的 yywl-lang', html.includes("localStorage.getItem('yywl-lang')"));
+check('没有存过时按浏览器语言判断', html.includes("nav.indexOf('zh') === 0 ? 'zh' : 'en'"));
+check('提供 T() 翻译函数并挂到 window', html.includes('window.__DL_T = T;'));
+check('导出当前语言', html.includes('window.__DL_LANG = lang;'));
+
+// ---- 2) 词典 ----
+const m = html.match(/var EN = ([\s\S]*?)\n\};\n  var lang/);
+let EN = {};
+try { EN = JSON.parse(m[1] + '\n}'); } catch { /* 下面断言会报 */ }
+check('EN 词典可解析', Object.keys(EN).length > 0);
+check('词典条数 >= 220', Object.keys(EN).length >= 220, String(Object.keys(EN).length));
+
+// 正文所有中文文本节点都要有译文
+const body = html.slice(html.indexOf('<body>'), html.indexOf('<script>'));
+const decode = (s) => s.replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+const keys = [...new Set([...body.matchAll(/>([^<>]+)</g)]
+  .map((mm) => decode(mm[1]).replace(/\s+/g, ' ').trim())
+  .filter((t) => t && /[\u4e00-\u9fff]/.test(t)))];
+const missing = keys.filter((k) => !(k in EN));
+check('正文中文文本节点全部有英文', missing.length === 0, '缺 ' + missing.length + ' 条: ' + missing.slice(0, 3).join(' / '));
+
+// manifest 里的中文 label / note 也有译文
+for (const s of [
+  'Windows 10 / 11（64 位）',
+  'macOS · Intel 芯片',
+  'macOS · Apple 芯片（M 系列）',
+  'Linux（AppImage）',
+  '国产系统 · x86_64（麒麟 / UOS 便携版）',
+  '免安装绿色版，解压即用',
+  '首次打开：右键 → 打开；或双击包内「首次打开请双击我.command」',
+  '解压即用，无需安装',
+]) check('manifest 文案有译文: ' + s.slice(0, 16), s in EN, s);
+
+// ---- 3) 静态翻译与切换 ----
+check('有 applyStatic 走 Text 节点', html.includes('document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null)'));
+check('英文时设置 html lang="en"', html.includes("document.documentElement.setAttribute('lang', 'en')"));
+check('英文时翻译 document.title', html.includes('document.title = T('));
+check('hero 有语言切换链接', html.includes('id="langToggle"'));
+check('切换按钮写回 yywl-lang 并刷新', /localStorage\.setItem\('yywl-lang', next\)/.test(html) && html.includes('location.reload()'));
+
+// ---- 4) 动态文案走 T() ----
+const dyn = [
+  "T('版本')",
+  "T('构建')",
+  "T(pkg.label)",
+  "T('下载')",
+  "T('尚未发布')",
+  "T('✅ 检测到：')",
+  "T('📱 检测到移动设备')",
+  "T('请在电脑上打开本页面')",
+  "T('仅支持电脑')",
+  "T('❓ 未能识别系统')",
+  "T('请手动选择')",
+  "T('该平台尚未发布')",
+  "T('暂无可下载的安装包。')",
+  "T('文件：')",
+  "T('复制')",
+  "T('已复制')",
+  "T('⚠️ 页面初始化失败')",
+  "T('请刷新重试')",
+  "T(rec.note)",
+  "T(p.note || '尚未发布')",
+];
+for (const d of dyn) check('动态文案 T(): ' + d, html.includes(d), d);
+
+// ---- 5) 脚本语法 ----
+const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((x) => x[1]);
+let syntaxOk = true;
+for (const s of scripts) { try { new Function(s); } catch { syntaxOk = false; } }
+check('全部内联脚本语法正确 (' + scripts.length + ' 块)', syntaxOk);
+
+// ---- 6) 翻译逻辑推演（与页面实现同构）----
+const T = (key, lang) => (lang !== 'en' ? key : (EN[key] !== undefined ? EN[key] : key));
+check('英文：下载 → Download', T('下载', 'en') === 'Download');
+check('中文：下载 原样返回', T('下载', 'zh') === '下载');
+check('词典没有的键回退中文', T('不存在的键', 'en') === '不存在的键');
+check('英文：Windows label', T('Windows 10 / 11（64 位）', 'en') === 'Windows 10 / 11 (64-bit)');
+
+console.log(`\n结果: ${pass} 通过 / ${fail} 失败`);
+process.exit(fail ? 1 : 0);
