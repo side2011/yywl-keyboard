@@ -1,6 +1,6 @@
 // 回归：快捷键搜索（库/搜索/三个配置页接入）+ 后台管理页（hotkeys-admin）
 import { readFileSync } from 'node:fs';
-import { DEFAULT_HOTKEYS, formatKeys, searchHotkeys, isValidHotkey } from '../src/services/hotkey-library.js';
+import { DEFAULT_HOTKEYS, formatKeys, searchHotkeys, isValidHotkey, shortcutToMacroSteps, MACRO_ACT } from '../src/services/hotkey-library.js';
 import { KEYCODE_LABELS } from '../src/services/hid-constants.js';
 
 let pass = 0; let fail = 0;
@@ -41,7 +41,32 @@ const json = JSON.parse(readFileSync('public/hotkeys.json', 'utf8'));
 check('hotkeys.json 条数与默认库一致', json.items.length === DEFAULT_HOTKEYS.length, json.items.length + ' vs ' + DEFAULT_HOTKEYS.length);
 check('hotkeys.json 内容与默认库一致', JSON.stringify(json.items) === JSON.stringify(DEFAULT_HOTKEYS));
 
-// ---- 5) 组件与三页面接入 ----
+// ---- 4.5) 快捷键 → 宏步骤（真实按键过程）----
+const copy = DEFAULT_HOTKEYS.find((h) => h.id === 'copy');
+const stepsCopy = shortcutToMacroSteps(copy, 200);
+check('Ctrl+C → 4 步（DOWN / DELAY / PRESS / UP）', stepsCopy.length === 4, String(stepsCopy.length));
+check('第1步：长按左Ctrl (DOWN 0xE0)', stepsCopy[0].action === MACRO_ACT.DOWN && stepsCopy[0].keyCode === 0xE0, JSON.stringify(stepsCopy[0]));
+check('第2步：延时 200ms', stepsCopy[1].action === MACRO_ACT.DELAY && stepsCopy[1].delay === 200, JSON.stringify(stepsCopy[1]));
+check('第3步：按下/松开 C (PRESS 0x06)', stepsCopy[2].action === MACRO_ACT.PRESS && stepsCopy[2].keyCode === 0x06, JSON.stringify(stepsCopy[2]));
+check('第4步：松开左Ctrl (UP 0xE0)', stepsCopy[3].action === MACRO_ACT.UP && stepsCopy[3].keyCode === 0xE0, JSON.stringify(stepsCopy[3]));
+
+const saveAs = DEFAULT_HOTKEYS.find((h) => h.id === 'save-as');   // Ctrl+Shift+S
+const stepsSaveAs = shortcutToMacroSteps(saveAs, 200);
+check('Ctrl+Shift+S → 6 步', stepsSaveAs.length === 6, String(stepsSaveAs.length));
+check('多修饰键：先按 Ctrl 再按 Shift', stepsSaveAs[0].keyCode === 0xE0 && stepsSaveAs[1].keyCode === 0xE1);
+check('多修饰键：反向松开 Shift 再 Ctrl', stepsSaveAs[4].keyCode === 0xE1 && stepsSaveAs[5].keyCode === 0xE0);
+check('多修饰键：中间是延时 + 主键', stepsSaveAs[2].action === MACRO_ACT.DELAY && stepsSaveAs[3].keyCode === 0x16);
+
+const f5 = DEFAULT_HOTKEYS.find((h) => h.id === 'refresh');   // F5 无修饰键
+const stepsF5 = shortcutToMacroSteps(f5, 200);
+check('无修饰键 F5 → 只有 1 步 PRESS', stepsF5.length === 1 && stepsF5[0].action === MACRO_ACT.PRESS && stepsF5[0].keyCode === 0x3E);
+
+const stepsHold0 = shortcutToMacroSteps(copy, 0);
+check('holdMs=0 → 不插延时步（3 步）', stepsHold0.length === 3 && stepsHold0[1].action === MACRO_ACT.PRESS, String(stepsHold0.length));
+const stepsHold9999 = shortcutToMacroSteps(copy, 9999);
+check('holdMs 上限 5000', stepsHold9999[1].delay === 5000, String(stepsHold9999[1].delay));
+
+// ---- 5) 组件与三页面接入（短搜索已移进宏/多键合一）----
 const comp = readFileSync('src/components/ShortcutSearch.jsx', 'utf8');
 check('组件加载快捷键库', comp.includes('loadHotkeyLibrary()'));
 check('组件用 searchHotkeys 过滤', comp.includes('searchHotkeys(items, q, lang)'));
@@ -52,15 +77,27 @@ check('组件提示已应用', comp.includes("已应用快捷键：{name}（{key
 
 const np = readFileSync('src/components/NewProtoConfigurator.jsx', 'utf8');
 check('新协议页引入组件', np.includes("import ShortcutSearch from './ShortcutSearch'"));
-check('新协议页应用 modifier + KEY_MODE.KEYBOARD', np.includes('ShortcutSearch onApply={(h) => updateConfig({ mode: KEY_MODE.KEYBOARD, keyCode: h.keyCode, modifier: h.modifier || 0 })}'));
+check('新协议页引入 shortcutToMacroSteps', np.includes("import { shortcutToMacroSteps } from '../services/hotkey-library'"));
+check('新协议页键盘区不再有搜索（已移走）', !np.includes('ShortcutSearch onApply={(h) => updateConfig({ mode: KEY_MODE.KEYBOARD'));
+check('新协议页宏 Tab 有搜索', /activeTab === 3[\s\S]{0,1600}<ShortcutSearch onApply=\{applyShortcutToMacro\}/.test(np));
+check('新协议页 applyShortcutToMacro 生成宏步骤', np.includes('const applyShortcutToMacro = (h) => {') && np.includes('shortcutToMacroSteps(h, hotkeyHoldMs)'));
+check('新协议页持有时长输入（默认 200ms）', np.includes('useState(200); // 快捷键生成宏时：按住修饰键的时长(ms)') && np.includes("t('按住修饰键的时长')"));
+check('新协议页应用后设为 MACRO 模式', np.includes('updateConfig({ mode: KEY_MODE.MACRO, macroSteps: steps });'));
 
 const bt = readFileSync('src/components/BtConfigurator.jsx', 'utf8');
 check('蓝牙页引入组件', bt.includes("import ShortcutSearch from './ShortcutSearch'"));
-check('蓝牙页应用 modifierMask + MODE.KEY', bt.includes('ShortcutSearch onApply={(h) => updateConfig({ mode: MODE.KEY, keyCode: h.keyCode, modifierMask: h.modifier || 0 })}'));
+check('蓝牙页键盘区不再有搜索（已移走）', !bt.includes('ShortcutSearch onApply={(h) => updateConfig({ mode: MODE.KEY,'));
+check('蓝牙页多键合一 Tab 有搜索', /activeTab === MODE\.MULTI[\s\S]{0,900}<ShortcutSearch onApply=\{applyShortcutToMulti\}/.test(bt));
+check('蓝牙页 applyShortcutToMulti 按 mask+keyCode 追加', bt.includes('const applyShortcutToMulti = (h) => {') && bt.includes('list.push({ mask, keyCode: h.keyCode, delay: 50 });'));
+check('蓝牙页说明多键合一无按住/松开步骤', bt.includes('蓝牙多键合一是整组触发'));
 
 const old = readFileSync('src/components/KeyboardConfigurator.jsx', 'utf8');
-check('旧协议页引入组件', old.includes("import ShortcutSearch from './ShortcutSearch'"));
-check('旧协议页应用 modifier + KEY_MODE.KEYBOARD', old.includes('handleConfigChange({ ...(currentConfig || {}), mode: KEY_MODE.KEYBOARD, keyCode: h.keyCode, modifier: h.modifier || 0 })'));
+check('旧协议页不再有独立搜索卡片', !old.includes('ShortcutSearch onApply='));
+check('旧协议页不再引入搜索组件', !old.includes("import ShortcutSearch from './ShortcutSearch'"));
+const kcp = readFileSync('src/components/KeyConfigPanel.jsx', 'utf8');
+check('旧协议 KeyConfigPanel 引入搜索', kcp.includes("import ShortcutSearch from './ShortcutSearch'"));
+check('旧协议多键合一 Tab 有搜索', /currentMode === KEY_MODE\.MULTI[\s\S]{0,700}<ShortcutSearch onApply=\{applyShortcutToMulti\}/.test(kcp));
+check('旧协议 applyShortcutToMulti 用老协议编码 + 全局修饰', kcp.includes('toOldProtocolCode(h.keyCode, mask)') && kcp.includes('oldProtocolGlobalModifier(mask)') && kcp.includes('onChange({ ...config, ...patch })'));
 
 // ---- 6) 后台管理页 ----
 const adminHtml = readFileSync('public/hotkeys-admin.html', 'utf8');
