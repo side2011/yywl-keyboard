@@ -1,0 +1,438 @@
+{
+  "version": "1",
+  "updated": "2026-12-15",
+  "items": [
+    {
+      "id": "copy",
+      "name": "复制",
+      "nameEn": "Copy",
+      "category": "编辑",
+      "categoryEn": "Edit",
+      "modifier": 1,
+      "keyCode": 6
+    },
+    {
+      "id": "paste",
+      "name": "粘贴",
+      "nameEn": "Paste",
+      "category": "编辑",
+      "categoryEn": "Edit",
+      "modifier": 1,
+      "keyCode": 25
+    },
+    {
+      "id": "cut",
+      "name": "剪切",
+      "nameEn": "Cut",
+      "category": "编辑",
+      "categoryEn": "Edit",
+      "modifier": 1,
+      "keyCode": 27
+    },
+    {
+      "id": "copy-plain",
+      "name": "复制为纯文本",
+      "nameEn": "Copy as plain text",
+      "category": "编辑",
+      "categoryEn": "Edit",
+      "modifier": 3,
+      "keyCode": 6
+    },
+    {
+      "id": "undo",
+      "name": "撤销",
+      "nameEn": "Undo",
+      "category": "编辑",
+      "categoryEn": "Edit",
+      "modifier": 1,
+      "keyCode": 29
+    },
+    {
+      "id": "redo",
+      "name": "重做",
+      "nameEn": "Redo",
+      "category": "编辑",
+      "categoryEn": "Edit",
+      "modifier": 1,
+      "keyCode": 28
+    },
+    {
+      "id": "select-all",
+      "name": "全选",
+      "nameEn": "Select all",
+      "category": "编辑",
+      "categoryEn": "Edit",
+      "modifier": 1,
+      "keyCode": 4
+    },
+    {
+      "id": "find",
+      "name": "查找",
+      "nameEn": "Find",
+      "category": "编辑",
+      "categoryEn": "Edit",
+      "modifier": 1,
+      "keyCode": 9
+    },
+    {
+      "id": "find-next",
+      "name": "查找下一个",
+      "nameEn": "Find next",
+      "category": "编辑",
+      "categoryEn": "Edit",
+      "modifier": 0,
+      "keyCode": 60
+    },
+    {
+      "id": "replace",
+      "name": "替换",
+      "nameEn": "Replace",
+      "category": "编辑",
+      "categoryEn": "Edit",
+      "modifier": 1,
+      "keyCode": 11
+    },
+    {
+      "id": "delete",
+      "name": "删除",
+      "nameEn": "Delete",
+      "category": "编辑",
+      "categoryEn": "Edit",
+      "modifier": 0,
+      "keyCode": 76
+    },
+    {
+      "id": "save",
+      "name": "保存",
+      "nameEn": "Save",
+      "category": "文件",
+      "categoryEn": "File",
+      "modifier": 1,
+      "keyCode": 22
+    },
+    {
+      "id": "save-as",
+      "name": "另存为",
+      "nameEn": "Save as",
+      "category": "文件",
+      "categoryEn": "File",
+      "modifier": 3,
+      "keyCode": 22
+    },
+    {
+      "id": "open",
+      "name": "打开",
+      "nameEn": "Open",
+      "category": "文件",
+      "categoryEn": "File",
+      "modifier": 1,
+      "keyCode": 18
+    },
+    {
+      "id": "new",
+      "name": "新建",
+      "nameEn": "New",
+      "category": "文件",
+      "categoryEn": "File",
+      "modifier": 1,
+      "keyCode": 17
+    },
+    {
+      "id": "close",
+      "name": "关闭",
+      "nameEn": "Close",
+      "category": "文件",
+      "categoryEn": "File",
+      "modifier": 1,
+      "keyCode": 26
+    },
+    {
+      "id": "print",
+      "name": "打印",
+      "nameEn": "Print",
+      "category": "文件",
+      "categoryEn": "File",
+      "modifier": 1,
+      "keyCode": 19
+    },
+    {
+      "id": "new-tab",
+      "name": "新建标签页",
+      "nameEn": "New tab",
+      "category": "浏览器",
+      "categoryEn": "Browser",
+      "modifier": 1,
+      "keyCode": 23
+    },
+    {
+      "id": "reopen-tab",
+      "name": "恢复关闭的标签页",
+      "nameEn": "Reopen closed tab",
+      "category": "浏览器",
+      "categoryEn": "Browser",
+      "modifier": 3,
+      "keyCode": 23
+    },
+    {
+      "id": "next-tab",
+      "name": "下一个标签页",
+      "nameEn": "Next tab",
+      "category": "浏览器",
+      "categoryEn": "Browser",
+      "modifier": 1,
+      "keyCode": 43
+    },
+    {
+      "id": "prev-tab",
+      "name": "上一个标签页",
+      "nameEn": "Previous tab",
+      "category": "浏览器",
+      "categoryEn": "Browser",
+      "modifier": 3,
+      "keyCode": 43
+    },
+    {
+      "id": "refresh",
+      "name": "刷新",
+      "nameEn": "Refresh",
+      "category": "浏览器",
+      "categoryEn": "Browser",
+      "modifier": 0,
+      "keyCode": 62
+    },
+    {
+      "id": "hard-refresh",
+      "name": "强制刷新",
+      "nameEn": "Hard refresh",
+      "category": "浏览器",
+      "categoryEn": "Browser",
+      "modifier": 1,
+      "keyCode": 62
+    },
+    {
+      "id": "back",
+      "name": "后退",
+      "nameEn": "Back",
+      "category": "浏览器",
+      "categoryEn": "Browser",
+      "modifier": 4,
+      "keyCode": 80
+    },
+    {
+      "id": "forward",
+      "name": "前进",
+      "nameEn": "Forward",
+      "category": "浏览器",
+      "categoryEn": "Browser",
+      "modifier": 4,
+      "keyCode": 79
+    },
+    {
+      "id": "zoom-in",
+      "name": "放大",
+      "nameEn": "Zoom in",
+      "category": "浏览器",
+      "categoryEn": "Browser",
+      "modifier": 1,
+      "keyCode": 46
+    },
+    {
+      "id": "zoom-out",
+      "name": "缩小",
+      "nameEn": "Zoom out",
+      "category": "浏览器",
+      "categoryEn": "Browser",
+      "modifier": 1,
+      "keyCode": 45
+    },
+    {
+      "id": "zoom-reset",
+      "name": "缩放重置",
+      "nameEn": "Reset zoom",
+      "category": "浏览器",
+      "categoryEn": "Browser",
+      "modifier": 1,
+      "keyCode": 39
+    },
+    {
+      "id": "fullscreen",
+      "name": "全屏",
+      "nameEn": "Fullscreen",
+      "category": "浏览器",
+      "categoryEn": "Browser",
+      "modifier": 0,
+      "keyCode": 68
+    },
+    {
+      "id": "devtools",
+      "name": "开发者工具",
+      "nameEn": "DevTools",
+      "category": "浏览器",
+      "categoryEn": "Browser",
+      "modifier": 0,
+      "keyCode": 69
+    },
+    {
+      "id": "address-bar",
+      "name": "地址栏",
+      "nameEn": "Address bar",
+      "category": "浏览器",
+      "categoryEn": "Browser",
+      "modifier": 1,
+      "keyCode": 15
+    },
+    {
+      "id": "lock-screen",
+      "name": "锁定电脑",
+      "nameEn": "Lock screen",
+      "category": "窗口与系统",
+      "categoryEn": "Windows & System",
+      "modifier": 8,
+      "keyCode": 15
+    },
+    {
+      "id": "run",
+      "name": "运行",
+      "nameEn": "Run",
+      "category": "窗口与系统",
+      "categoryEn": "Windows & System",
+      "modifier": 8,
+      "keyCode": 21
+    },
+    {
+      "id": "explorer",
+      "name": "文件资源管理器",
+      "nameEn": "File Explorer",
+      "category": "窗口与系统",
+      "categoryEn": "Windows & System",
+      "modifier": 8,
+      "keyCode": 8
+    },
+    {
+      "id": "show-desktop",
+      "name": "显示桌面",
+      "nameEn": "Show desktop",
+      "category": "窗口与系统",
+      "categoryEn": "Windows & System",
+      "modifier": 8,
+      "keyCode": 7
+    },
+    {
+      "id": "task-view",
+      "name": "任务视图",
+      "nameEn": "Task view",
+      "category": "窗口与系统",
+      "categoryEn": "Windows & System",
+      "modifier": 8,
+      "keyCode": 43
+    },
+    {
+      "id": "switch-apps",
+      "name": "切换窗口",
+      "nameEn": "Switch windows",
+      "category": "窗口与系统",
+      "categoryEn": "Windows & System",
+      "modifier": 4,
+      "keyCode": 43
+    },
+    {
+      "id": "close-window",
+      "name": "关闭窗口",
+      "nameEn": "Close window",
+      "category": "窗口与系统",
+      "categoryEn": "Windows & System",
+      "modifier": 4,
+      "keyCode": 61
+    },
+    {
+      "id": "screenshot",
+      "name": "截屏（系统）",
+      "nameEn": "Print screen",
+      "category": "窗口与系统",
+      "categoryEn": "Windows & System",
+      "modifier": 0,
+      "keyCode": 70
+    },
+    {
+      "id": "top",
+      "name": "回到顶部",
+      "nameEn": "Go to top",
+      "category": "导航",
+      "categoryEn": "Navigation",
+      "modifier": 1,
+      "keyCode": 74
+    },
+    {
+      "id": "bottom",
+      "name": "回到底部",
+      "nameEn": "Go to bottom",
+      "category": "导航",
+      "categoryEn": "Navigation",
+      "modifier": 1,
+      "keyCode": 77
+    },
+    {
+      "id": "page-up",
+      "name": "上一页",
+      "nameEn": "Page up",
+      "category": "导航",
+      "categoryEn": "Navigation",
+      "modifier": 0,
+      "keyCode": 75
+    },
+    {
+      "id": "page-down",
+      "name": "下一页",
+      "nameEn": "Page down",
+      "category": "导航",
+      "categoryEn": "Navigation",
+      "modifier": 0,
+      "keyCode": 78
+    },
+    {
+      "id": "prev-word",
+      "name": "上一个单词",
+      "nameEn": "Previous word",
+      "category": "导航",
+      "categoryEn": "Navigation",
+      "modifier": 1,
+      "keyCode": 80
+    },
+    {
+      "id": "next-word",
+      "name": "下一个单词",
+      "nameEn": "Next word",
+      "category": "导航",
+      "categoryEn": "Navigation",
+      "modifier": 1,
+      "keyCode": 79
+    },
+    {
+      "id": "select-line-start",
+      "name": "选择到行首",
+      "nameEn": "Select to line start",
+      "category": "导航",
+      "categoryEn": "Navigation",
+      "modifier": 2,
+      "keyCode": 74
+    },
+    {
+      "id": "select-line-end",
+      "name": "选择到行尾",
+      "nameEn": "Select to line end",
+      "category": "导航",
+      "categoryEn": "Navigation",
+      "modifier": 2,
+      "keyCode": 77
+    },
+    {
+      "id": "terminal",
+      "name": "打开终端（Linux）",
+      "nameEn": "Open terminal (Linux)",
+      "category": "其它",
+      "categoryEn": "Other",
+      "modifier": 5,
+      "keyCode": 23
+    }
+  ]
+}
