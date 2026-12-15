@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>快捷键库管理</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: #f8fafc; color: #1e293b; line-height: 1.6; }
+  .hero { background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); color: #fff; padding: 22px 24px; }
+  .hero h1 { font-size: 1.3rem; font-weight: 800; }
+  .hero p { font-size: .86rem; opacity: .9; margin-top: 4px; }
+  .hero a { color: #fff; opacity: .9; font-size: .82rem; }
+  .wrap { max-width: 1180px; margin: 18px auto 40px; padding: 0 16px; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.04); }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  input[type="text"], input[type="search"], select, textarea { border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 9px; font-size: .88rem; outline: none; background: #fff; color: #1e293b; }
+  input:focus, select:focus { border-color: #6366f1; }
+  button { cursor: pointer; border-radius: 8px; font-size: .85rem; font-weight: 700; padding: 7px 13px; border: 1px solid #cbd5e1; background: #fff; color: #334155; }
+  button.primary { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+  button.danger { border-color: #fecaca; color: #dc2626; background: #fef2f2; }
+  button.small { padding: 4px 9px; font-size: .78rem; border-radius: 6px; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 6px 6px; border-bottom: 1px solid #f1f5f9; text-align: left; font-size: .86rem; vertical-align: middle; }
+  th { background: #f8fafc; color: #475569; font-weight: 700; position: sticky; top: 0; z-index: 1; }
+  td input[type="text"] { width: 100%; }
+  td .keys { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .keys .k { font-family: ui-monospace, Menlo, monospace; font-weight: 700; color: #4338ca; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 6px; padding: 2px 8px; font-size: .82rem; }
+  .stat { font-size: .82rem; color: #64748b; }
+  .warnbox { background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; border-radius: 10px; padding: 10px 14px; font-size: .84rem; }
+  .infobox { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; border-radius: 10px; padding: 10px 14px; font-size: .84rem; }
+  .draftbar { display: none; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .draftbar.on { display: flex; }
+  .capture-mask { position: fixed; inset: 0; background: rgba(15,23,42,.55); display: none; align-items: center; justify-content: center; z-index: 50; }
+  .capture-mask.on { display: flex; }
+  .capture-box { background: #fff; border-radius: 14px; padding: 26px 30px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+  .capture-box h3 { font-size: 1.1rem; margin-bottom: 8px; }
+  .capture-box p { font-size: .86rem; color: #64748b; margin-bottom: 12px; }
+  .capture-box .big { font-size: 1.6rem; font-weight: 800; color: #4338ca; font-family: ui-monospace, Menlo, monospace; }
+  .toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); background: #111827; color: #fff; padding: 9px 18px; border-radius: 999px; font-size: .86rem; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 60; }
+  .toast.on { opacity: .95; }
+  .tblwrap { max-height: 62vh; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 10px; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>⌨ 快捷键库管理</h1>
+  <p>管理「快捷键搜索」里的名称和按键内容 · 修改后导出 <code>hotkeys-managed.json</code> 上传到网站根目录即可生效</p>
+  <a href="/">← 返回配置工具</a>
+</div>
+
+<div class="wrap">
+  <div class="card">
+    <div class="draftbar" id="draftBar">
+      <span class="stat" id="draftInfo"></span>
+      <button class="small primary" id="btnResumeDraft">恢复草稿</button>
+      <button class="small" id="btnDropDraft">丢弃草稿</button>
+    </div>
+    <div class="bar">
+      <input type="search" id="q" placeholder="筛选：名称 / 按键 / 分类" style="min-width:220px">
+      <button class="primary" id="btnAdd">＋ 新增快捷键</button>
+      <button id="btnReload">🔄 从服务器重新加载</button>
+      <button id="btnImport">📥 导入 JSON</button>
+      <button class="primary" id="btnExport">📤 导出 hotkeys-managed.json</button>
+      <button id="btnCopy">📋 复制 JSON</button>
+      <button id="btnSaveDraft">💾 存浏览器草稿</button>
+      <span class="stat" id="stat"></span>
+    </div>
+    <input type="file" id="fileInput" accept=".json,application/json" style="display:none">
+  </div>
+
+  <div class="card">
+    <div class="tblwrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:44px">启用</th>
+            <th style="width:150px">名称（中文）</th>
+            <th style="width:170px">名称（English）</th>
+            <th style="width:130px">分类</th>
+            <th style="width:250px">按键组合</th>
+            <th style="width:86px">操作</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="infobox">
+      <b>发布方法（需要站点 FTP 权限）</b><br>
+      ① 点「导出 hotkeys-managed.json」下载文件<br>
+      ② 用 FTP 上传到网站根目录（与 <code>index.html</code> 同级），文件名必须是 <code>hotkeys-managed.json</code><br>
+      ③ 用户页面里的「快捷键搜索」会自动优先读取它，<b>不用重新发布网页</b><br>
+      ④ 想恢复内置默认：删除服务器上的 <code>hotkeys-managed.json</code> 即可（页面会回退到 <code>hotkeys.json</code>）
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="warnbox">
+      ⚠️ 注意：<br>
+      · 名称和按键都不能为空；「按键组合」请点「捕获」后按下组合键（Esc 取消），或直接在输入框里改按键编码<br>
+      · 同一个按键组合可以重复出现（不同名称），但重复名称会在搜索里并列显示，建议名称唯一<br>
+      · 这里只改「快捷键搜索」的候选列表，不会修改键盘里已经保存的配置；用户需要在配置页重新选用一次
+    </div>
+  </div>
+</div>
+
+<div class="capture-mask" id="captureMask">
+  <div class="capture-box">
+    <h3>请按下要设置的组合键</h3>
+    <p>例如 Ctrl+C、Ctrl+Shift+S、F5；按 Esc 取消</p>
+    <div class="big" id="capturePreview">等待按键…</div>
+    <div style="margin-top:14px"><button id="btnCancelCapture">取消</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="hotkeys-admin.js"></script>
+</body>
+</html>
