@@ -70,6 +70,35 @@ export const DEFAULT_HOTKEYS = [
   { id: 'terminal', name: '打开终端（Linux）', nameEn: 'Open terminal (Linux)', category: '其它', categoryEn: 'Other', modifier: 0x05, keyCode: 0x17 },
 ];
 
+// 修饰位 → 宏里独立的修饰键键码（长按/松开步骤用）
+// 与 hid-constants 的 BROWSER_MACRO_KEY_TO_HID 一致：左Ctrl E0 … 右Win E7
+export const MOD_BIT_TO_MACRO_KEY = [
+  [0x01, 0xE0], [0x02, 0xE1], [0x04, 0xE2], [0x08, 0xE3],
+  [0x10, 0xE4], [0x20, 0xE5], [0x40, 0xE6], [0x80, 0xE7],
+];
+
+// 宏步骤动作（与 new-protocol.js 的 MACRO_STEP 一致）
+export const MACRO_ACT = { PRESS: 0x01, DOWN: 0x02, UP: 0x03, DELAY: 0x04 };
+
+/**
+ * 快捷键 → 宏步骤：模拟真实按键过程
+ *   按住修饰键 → 等 holdMs → 按下/松开主键（PRESS）→ 反向松开修饰键
+ * 例如 Ctrl+C、holdMs=200：
+ *   DOWN Ctrl → DELAY 200 → PRESS C → UP Ctrl
+ */
+export function shortcutToMacroSteps(entry, holdMs = 200) {
+  const steps = [];
+  const mods = MOD_BIT_TO_MACRO_KEY
+    .filter(([bit]) => (entry?.modifier || 0) & bit)
+    .map(([, code]) => code);
+  mods.forEach((code) => steps.push({ action: MACRO_ACT.DOWN, keyCode: code, delay: 0 }));
+  const hold = Math.max(0, Math.min(5000, Number(holdMs) || 0));
+  if (mods.length && hold > 0) steps.push({ action: MACRO_ACT.DELAY, keyCode: 0, delay: hold });
+  steps.push({ action: MACRO_ACT.PRESS, keyCode: entry?.keyCode || 0, delay: 0 });
+  mods.slice().reverse().forEach((code) => steps.push({ action: MACRO_ACT.UP, keyCode: code, delay: 0 }));
+  return steps;
+}
+
 const MOD_SHORT = [
   [0x01, 'Ctrl'], [0x02, 'Shift'], [0x04, 'Alt'], [0x08, 'Win'],
   [0x10, 'RCtrl'], [0x20, 'RShift'], [0x40, 'RAlt'], [0x80, 'RWin'],
