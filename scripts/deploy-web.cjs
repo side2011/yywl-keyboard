@@ -115,6 +115,12 @@ const topPages = fs
   .filter((n) => fs.statSync(path.join(DIST, n)).isFile());
 for (const name of topPages) upload(path.join(DIST, name), `/${name}`, name);
 
+// 3.5) 快捷键库（搜索数据 + 管理页脚本；admin 上传的 hotkeys-managed.json 不在部署清单里，不会被覆盖）
+for (const name of ['hotkeys.json', 'hotkeys-admin.js']) {
+  const hp = path.join(DIST, name);
+  if (fs.existsSync(hp)) upload(hp, `/${name}`, name);
+}
+
 // 4) 版本清单（先传数据文件，index.html 最后，避免新页面配旧数据）
 for (const name of ['version.json', 'update.json']) {
   const p = path.join(DIST, name);
