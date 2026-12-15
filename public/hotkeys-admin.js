@@ -188,8 +188,87 @@
   }
 
   // ---- 按键捕获 ----
+  var MOD_BITS = [
+    [0x01, '左Ctrl'], [0x02, '左Shift'], [0x04, '左Alt'], [0x08, '左Win'],
+    [0x10, '右Ctrl'], [0x20, '右Shift'], [0x40, '右Alt'], [0x80, '右Win']
+  ];
+
+  function buildManualControls() {
+    var wrap = $('captureMods');
+    if (wrap && !wrap.childNodes.length) {
+      MOD_BITS.forEach(function (m) {
+        var lab = document.createElement('label');
+        lab.style.display = 'inline-flex';
+        lab.style.alignItems = 'center';
+        lab.style.gap = '4px';
+        lab.style.cursor = 'pointer';
+        var cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.setAttribute('data-bit', String(m[0]));
+        cb.addEventListener('change', syncCapturePreview);
+        lab.appendChild(cb);
+        lab.appendChild(document.createTextNode(m[1]));
+        wrap.appendChild(lab);
+      });
+    }
+    var sel = $('captureKeySel');
+    if (sel && !sel.options.length) {
+      var codes = Object.keys(LABELS).map(Number).filter(function (k) { return k > 0 && k < 0xE0; }).sort(function (a, b) { return a - b; });
+      codes.forEach(function (k) {
+        var o = document.createElement('option');
+        o.value = String(k);
+        o.textContent = LABELS[k] + '  (0x' + k.toString(16).toUpperCase() + ')';
+        sel.appendChild(o);
+      });
+      sel.addEventListener('change', syncCapturePreview);
+    }
+  }
+
+  function readManualControls() {
+    var mod = 0;
+    Array.prototype.forEach.call(document.querySelectorAll('#captureMods input[type="checkbox"]'), function (cb) {
+      if (cb.checked) mod |= Number(cb.getAttribute('data-bit')) & 0xFF;
+    });
+    var sel = $('captureKeySel');
+    var kc = sel ? Number(sel.value) || 0 : 0;
+    return { modifier: mod, keyCode: kc };
+  }
+
+  function writeManualControls(modifier, keyCode) {
+    Array.prototype.forEach.call(document.querySelectorAll('#captureMods input[type="checkbox"]'), function (cb) {
+      cb.checked = !!(Number(cb.getAttribute('data-bit')) & (modifier || 0));
+    });
+    var sel = $('captureKeySel');
+    if (sel && keyCode && LABELS[keyCode]) sel.value = String(keyCode);
+    syncCapturePreview();
+  }
+
+  function syncCapturePreview() {
+    var v = readManualControls();
+    if (!v.keyCode) return;
+    $('capturePreview').textContent = formatKeys(v.modifier, v.keyCode);
+  }
+
+  function applyManualCapture() {
+    if (state.captureIdx < 0) return;
+    var v = readManualControls();
+    if (!v.keyCode) { toast('请选择主键'); return; }
+    var it = state.items[state.captureIdx];
+    if (it) {
+      it.modifier = v.modifier;
+      it.keyCode = v.keyCode;
+      saveDraft(true);
+      render();
+      toast('已设置：' + formatKeys(v.modifier, v.keyCode));
+    }
+    closeCapture();
+  }
+
   function openCapture(idx) {
     state.captureIdx = idx;
+    buildManualControls();
+    var it = state.items[idx];
+    writeManualControls(it ? (it.modifier || 0) : 0, it ? (it.keyCode || 0) : 0);
     $('capturePreview').textContent = '等待按键…';
     $('captureMask').className = 'capture-mask on';
   }
@@ -200,6 +279,8 @@
   window.addEventListener('keydown', function (e) {
     if (state.captureIdx < 0) return;
     if (e.key === 'Escape') { e.preventDefault(); closeCapture(); return; }
+    // 手动选择区（复选框/下拉）里的按键不要被捕获逻辑吃掉
+    if (e.target && e.target.closest && e.target.closest('#captureMods, #captureKeySel, #btnApplyCapture, #btnCancelCapture')) return;
     var mod = 0;
     if (e.ctrlKey) mod |= (e.code === 'ControlRight' ? 0x10 : 0x01);
     if (e.shiftKey) mod |= (e.code === 'ShiftRight' ? 0x20 : 0x02);
@@ -216,6 +297,7 @@
       return;
     }
     e.preventDefault();
+    writeManualControls(mod, hid);
     var it = state.items[state.captureIdx];
     if (it) {
       it.modifier = mod;
@@ -306,6 +388,7 @@
     toast('已丢弃草稿');
   });
   $('btnCancelCapture').addEventListener('click', closeCapture);
+  $('btnApplyCapture').addEventListener('click', applyManualCapture);
 
   (async function init() {
     var dl = document.createElement('datalist');
