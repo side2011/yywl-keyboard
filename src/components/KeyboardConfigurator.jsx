@@ -435,7 +435,7 @@ const KeyboardConfigurator = () => {
       </div>
 
       <div className="flex flex-col lg:flex-row gap-3">
-        <div className="lg:w-[28%] xl:w-[24%] space-y-3">
+        <div className="lg:w-[28%] xl:w-[24%] space-y-3 lg:sticky lg:top-3 lg:self-start lg:max-h-[calc(100vh-24px)] lg:overflow-y-auto lg:overscroll-contain lg:pr-1 lg:z-10">
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
             <h3 className="text-sm font-bold text-gray-700 mb-3">{t('物理按键 · {name}', { name: modelName ? t(modelName) : '' })}</h3>
             {renderKeyButtons()}
