@@ -112,11 +112,23 @@
 </div>
 
 <div class="capture-mask" id="captureMask">
-  <div class="capture-box">
-    <h3>请按下要设置的组合键</h3>
-    <p>例如 Ctrl+C、Ctrl+Shift+S、F5；按 Esc 取消</p>
-    <div class="big" id="capturePreview">等待按键…</div>
-    <div style="margin-top:14px"><button id="btnCancelCapture">取消</button></div>
+  <div class="capture-box" style="min-width:420px;max-width:94vw;text-align:left">
+    <h3 style="text-align:center">设置按键组合</h3>
+    <p style="text-align:center">按下组合键（能被网页收到会自动填好）；如果被系统/浏览器占用了收不到，请用下面的<b>手动选择</b></p>
+    <div class="big" id="capturePreview" style="text-align:center">等待按键…</div>
+    <div style="margin-top:14px;border-top:1px solid #e2e8f0;padding-top:12px">
+      <div style="font-size:.85rem;font-weight:700;margin-bottom:6px">手动选择</div>
+      <div id="captureMods" style="display:flex;flex-wrap:wrap;gap:10px;font-size:.84rem;margin-bottom:10px"></div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:.84rem;color:#475569">主键</span>
+        <select id="captureKeySel" style="flex:1;max-width:260px"></select>
+      </div>
+      <div style="margin-top:6px;font-size:.78rem;color:#94a3b8">提示：部分快捷键（如 Ctrl+W / Ctrl+T / Alt+F4 / Win+L 等）会被浏览器或系统拦截，网页收不到按键事件，请用手动选择。</div>
+    </div>
+    <div style="margin-top:16px;text-align:center;display:flex;gap:10px;justify-content:center">
+      <button class="primary" id="btnApplyCapture">确定</button>
+      <button id="btnCancelCapture">取消</button>
+    </div>
   </div>
 </div>
 
