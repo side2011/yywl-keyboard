@@ -634,6 +634,16 @@ const en = {
   '校准失败：请只转动旋钮，不要按下': 'Calibration failed: turn the knob only, do not press it',
   '校准完成：物理左转执行的是设备第 3 格，已把界面顺序调整为 左→右': 'Calibration done: physical left turn triggers device slot 3 — the on-screen order is now left→right',
   '校准完成：物理左转执行的就是设备第 1 格，界面顺序已正确（左→右）': 'Calibration done: physical left turn triggers device slot 1 — the on-screen order is already correct (left→right)',
+  '快捷键搜索': 'Shortcut search',
+  '搜索快捷键，例如：复制 / 保存 / Ctrl+C / F5': 'Search shortcuts, e.g. Copy / Save / Ctrl+C / F5',
+  '快捷键库加载中…': 'Loading shortcut library…',
+  '没有匹配的快捷键': 'No matching shortcuts',
+  '已应用快捷键：{name}（{keys}）': 'Applied shortcut: {name} ({keys})',
+  '编辑': 'Edit',
+  '文件': 'File',
+  '浏览器': 'Browser',
+  '窗口与系统': 'Windows & System',
+  '导航': 'Navigation',
 };
 
 /**
