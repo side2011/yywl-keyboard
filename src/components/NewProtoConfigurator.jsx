@@ -302,6 +302,7 @@ export default function NewProtoConfigurator() {
   const [passwordText, setPasswordText] = useState(''); // 一键密码输入
   const [insertKeyOpen, setInsertKeyOpen] = useState(false); // 手动插入按键面板
   const [hotkeyHoldMs, setHotkeyHoldMs] = useState(200); // 快捷键生成宏时：按住修饰键的时长(ms)
+  const [hotkeySearchOpen, setHotkeySearchOpen] = useState(false); // 快捷键搜索浮层（默认收起，不占宏工作区）
   const lastStepTimeRef = useRef(0);
   const heldKeysRef = useRef(new Map()); // keyCode → timestamp
   const [selectedStepIdx, setSelectedStepIdx] = useState(null); // 选中的宏步骤索引，用于插入延时
@@ -1434,20 +1435,9 @@ export default function NewProtoConfigurator() {
             {/* ---- 宏 Tab ---- */}
             {activeTab === 3 && (
               <div>
-                {/* 快捷键搜索 → 生成真实按键过程的宏步骤（长按修饰键 → 延时 → 按下/松开主键 → 松开修饰键） */}
-                <div className="mb-4 p-4 bg-indigo-50/40 rounded-xl border border-indigo-200">
-                  <ShortcutSearch onApply={applyShortcutToMacro} />
-                  <div className="mt-2 flex items-center gap-2 flex-wrap text-xs text-gray-500">
-                    <span>{t('按住修饰键的时长')}:</span>
-                    <input type="number" min={0} max={5000} value={hotkeyHoldMs}
-                      onChange={(e) => setHotkeyHoldMs(Math.max(0, Math.min(5000, Number(e.target.value) || 0)))}
-                      className="w-20 rounded-lg border border-gray-200 text-sm px-2 py-1 outline-none focus:border-indigo-400 bg-white" />
-                    <span>ms</span>
-                    <span className="text-gray-400">{t('例如 200ms：按住 Ctrl → 等 200ms → 按下/松开 C → 松开 Ctrl')}</span>
-                  </div>
-                </div>
-                {/* 录制工具栏 */}
-                <div className="flex items-center gap-3 mb-4 p-4 bg-gray-50 rounded-xl border border-gray-200">
+                {/* 录制工具栏（快捷键搜索收进浮动按钮，点一下才展开，避免占用宏工作区） */}
+                <div className="relative mb-4">
+                  <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-xl border border-gray-200 flex-wrap">
                   <button
                     onClick={macroRecording ? stopMacroRecording : startMacroRecording}
                     className={`px-5 py-2.5 text-base font-bold rounded-lg transition-all cursor-pointer flex items-center gap-2 ${
@@ -1475,9 +1465,40 @@ export default function NewProtoConfigurator() {
                   </button>
                   <button className="px-4 py-2 text-base font-semibold border border-red-200 rounded-lg text-red-500 hover:bg-red-50 transition-colors cursor-pointer"
                     onClick={clearMacroSteps} disabled={macroRecording}>{t('清空')}</button>
+                  <button className={`px-4 py-2 text-base font-semibold border rounded-lg transition-colors cursor-pointer ${
+                    hotkeySearchOpen
+                      ? 'bg-indigo-600 text-white border-indigo-600'
+                      : 'border-indigo-300 text-indigo-600 hover:bg-indigo-50'
+                  }`}
+                    onClick={() => setHotkeySearchOpen((v) => !v)} disabled={macroRecording}
+                    title={t('快捷键搜索')}>
+                    🔍 {t('快捷键搜索')}
+                  </button>
                   <span className="text-sm text-gray-500 ml-auto">
                     {(currentConfig.macroSteps || []).length} {t('步')}
                   </span>
+                  </div>
+                  {hotkeySearchOpen && !macroRecording && (
+                    <div className="absolute left-0 right-0 top-full mt-2 z-30 p-4 bg-white rounded-xl border-2 border-indigo-200 shadow-xl">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex-1 min-w-0">
+                          <ShortcutSearch onApply={(h) => { applyShortcutToMacro(h); setHotkeySearchOpen(false); }} />
+                        </div>
+                        <button className="px-2.5 py-1 text-xs font-semibold rounded-md border border-gray-300 text-gray-500 hover:bg-gray-100 transition-colors cursor-pointer flex-shrink-0"
+                          onClick={() => setHotkeySearchOpen(false)}>
+                          × {t('关闭')}
+                        </button>
+                      </div>
+                      <div className="mt-2 flex items-center gap-2 flex-wrap text-xs text-gray-500">
+                        <span>{t('按住修饰键的时长')}:</span>
+                        <input type="number" min={0} max={5000} value={hotkeyHoldMs}
+                          onChange={(e) => setHotkeyHoldMs(Math.max(0, Math.min(5000, Number(e.target.value) || 0)))}
+                          className="w-20 rounded-lg border border-gray-200 text-sm px-2 py-1 outline-none focus:border-indigo-400 bg-white" />
+                        <span>ms</span>
+                        <span className="text-gray-400">{t('例如 200ms：按住 Ctrl → 等 200ms → 按下/松开 C → 松开 Ctrl')}</span>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* 手动插入按键面板 */}
