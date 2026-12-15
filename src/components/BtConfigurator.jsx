@@ -1673,7 +1673,7 @@ export default function BtConfigurator() {
                     {t('已用 {used}/18 槽位', { used: 18 - multiSlotLeft })}
                   </span>
                 </div>
-                <div className="space-y-2 mb-4">
+                <div className="flex flex-wrap items-center gap-2 mb-2">
                   {(currentConfig.multiKeys || []).map((mk, idx) => {
                     const mods = BT_MOD_TOKENS
                       .filter((m) => (mk.mask || 0) & m.bit)
@@ -1682,20 +1682,20 @@ export default function BtConfigurator() {
                     const keyLabel = mk.keyCode ? keyCodeToLabel(mk.keyCode) : t('未选择');
                     return (
                       <div key={idx}
-                        className={`flex items-center gap-2 flex-wrap px-3 py-2 rounded-lg border transition-colors ${
+                        className={`inline-flex items-center gap-1 rounded-lg border px-1.5 py-1 transition-colors ${
                         multiIndex === idx ? 'border-indigo-500 bg-indigo-50' : 'border-gray-200 bg-white'
                       }`}>
                         <button onClick={() => setMultiIndex(idx)}
-                          className={`px-3 py-1.5 text-sm rounded-lg transition-colors cursor-pointer ${
+                          className={`px-2 py-0.5 text-sm rounded-md transition-colors cursor-pointer ${
                         multiIndex === idx ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-indigo-100'
                       }`}>
                         {idx + 1}. {mods ? mods + '+' : ''}{keyLabel}
                         </button>
                         {isV10 && (<>
-                        <label className="text-xs text-gray-500">{t('间隔')}</label>
                         <input
                           key={idx}
                           type="number" min="0" max="3000" step="10"
+                          title={t('间隔')}
                           value={delayDraft['row' + idx] ?? (mk.delay ?? 50)}
                           onChange={(e) => {
                             const raw = e.target.value;
@@ -1712,17 +1712,15 @@ export default function BtConfigurator() {
                               return next;
                             });
                           }}
-                          className="w-20 px-2 py-1 text-sm border border-gray-200 rounded-lg outline-none focus:border-indigo-400"
+                          className="w-14 px-1 py-0.5 text-xs border border-gray-200 rounded-md outline-none focus:border-indigo-400"
                         />
-                        <span className="text-xs text-gray-500">ms</span>
+                        <span className="text-[10px] text-gray-400">ms</span>
                         </>)}
-                        {!isV10 && (
-                          <span className="text-xs text-amber-600">{t('旧协议固件不支持逐键间隔，需要间隔请插入「延时」动作')}</span>
-                        )}
                         {multiIndex === idx && (
                           <button onClick={removeMultiKey}
-                            className="ml-auto px-2.5 py-1 text-xs rounded-lg bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 cursor-pointer">
-                        {t('删除')}
+                            title={t('删除')}
+                            className="px-1.5 py-0.5 text-xs leading-none rounded bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 cursor-pointer">
+                        ×
                           </button>
                         )}
                       </div>
@@ -1730,11 +1728,16 @@ export default function BtConfigurator() {
                   })}
                   {multiSlotLeft > 0 && (
                     <button onClick={addMultiKey}
-                      className="px-3 py-2 text-sm rounded-lg border-2 border-dashed border-indigo-300 text-indigo-600 hover:bg-indigo-50 cursor-pointer">
-                      + {t('添加按键')}（默认间隔 50ms）
+                      className="px-2.5 py-1 text-sm rounded-lg border-2 border-dashed border-indigo-300 text-indigo-600 hover:bg-indigo-50 cursor-pointer">
+                      + {t('添加按键')}
                     </button>
                   )}
                 </div>
+                {!isV10 && (
+                  <div className="mb-2 text-[11px] text-amber-600">
+                    {t('旧协议固件不支持逐键间隔，需要间隔请插入「延时」动作')}
+                  </div>
+                )}
                 <div className="mb-3 text-[11px] text-gray-500 leading-relaxed">
                   {t('间隔 = 这个键按下后等多久再按下一个键')}
                 </div>
