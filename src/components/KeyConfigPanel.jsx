@@ -5,6 +5,7 @@ import { useLang } from '../context/LanguageContext.jsx';
 import { isDesktopApp, guideUrl, openActionsWindow } from '../services/env';
 import { KEY_MODE, KEYCODE_LABELS, MEDIA_KEYS, MOUSE_BUTTONS, mouseIndexToDevice, mouseDeviceToIndex, MODIFIERS, BROWSER_CODE_TO_HID, BROWSER_MOD_TO_BIT, HID_TO_CS_SHIFTED, CS_SHIFTED_CODES } from '../services/hid-constants';
 import { toOldProtocolCode, oldProtocolGlobalModifier } from '../services/key-recorder';
+import ShortcutSearch from './ShortcutSearch';
 
 // ---- styles ----
 const keyBase = 'h-8 px-1 text-xs border rounded-lg transition-all flex items-center justify-center cursor-pointer select-none font-medium';
@@ -315,6 +316,17 @@ export default function KeyConfigPanel({ config, onChange, multiKeyOnly, multiKe
     keys.push(...toAdd);
     update({ multiKeys: keys });
   };
+  // 快捷键搜索 → 多键合一：与录制一致，用 toOldProtocolCode + 全局修饰位
+  const applyShortcutToMulti = (h) => {
+    const keys = [...(config.multiKeys || [])];
+    if (keys.length >= (multiKeyLen || 15)) return;
+    const mask = h.modifier || 0;
+    keys.push(toOldProtocolCode(h.keyCode, mask));
+    const patch = { mode: KEY_MODE.MULTI, multiKeys: keys };
+    const glob = oldProtocolGlobalModifier(mask);
+    if (glob) patch.modifier = glob;
+    onChange({ ...config, ...patch });
+  };
   const removeMultiKey = (index) => {
     const keys = [...(config.multiKeys || [])];
     // C# 旧协议使用单字节 shifted codes，每个键只占一个字节
@@ -409,6 +421,12 @@ export default function KeyConfigPanel({ config, onChange, multiKeyOnly, multiKe
 
       {currentMode === KEY_MODE.MULTI && (
         <div>
+          <div className="mb-4 p-4 bg-indigo-50/40 rounded-xl border border-indigo-200">
+            <ShortcutSearch onApply={applyShortcutToMulti} />
+            <div className="mt-2 text-[11px] text-gray-500 leading-relaxed">
+              {t('旧协议多键合一是一个统一修饰位 + 按键序列，没有单独的按住/松开步骤；选中快捷键会把修饰键和主键一起写入。')}
+            </div>
+          </div>
           <div className="mb-4">
             <label className="text-sm font-bold text-gray-700 mb-2.5 block">{t('修饰键 (可选)')}</label>
             <div className="flex flex-wrap gap-2">
