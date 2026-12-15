@@ -23,6 +23,7 @@ import {
   serializeMacro, deserializeMacro, getNewProtoRgbModes,
 } from '../services/new-protocol.js';
 import ConfigListPanel from './ConfigListPanel';
+import ShortcutSearch from './ShortcutSearch';
 import toast from 'react-hot-toast';
 
 // ---- 一键密码: 字符 → HID 按键映射（共享模块，见 services/char-to-hid.js）----
@@ -1337,6 +1338,9 @@ export default function NewProtoConfigurator() {
             {/* ---- 键盘 Tab ---- */}
             {activeTab === 0 && (
               <div>
+                <div className="mb-4">
+                  <ShortcutSearch onApply={(h) => updateConfig({ mode: KEY_MODE.KEYBOARD, keyCode: h.keyCode, modifier: h.modifier || 0 })} />
+                </div>
                 <div className="mb-4">
                   <label className="text-base font-bold text-gray-700 mb-3 block">{t('修饰键 (可多选)')}</label>
                   <div className="flex flex-wrap gap-2.5">
