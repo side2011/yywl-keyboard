@@ -1,12 +1,13 @@
 {
   "name": "yywl-keyboard-app",
   "private": true,
-  "version": "1.4.47",
+  "version": "1.4.48",
   "description": "YYWL 多功能小键盘配置工具（网页版 / Electron 桌面版）",
   "author": "YYWL <1291285148@qq.com>",
   "type": "module",
   "main": "desktop-main.cjs",
   "scripts": {
+    "prebuild": "node scripts/build-hotkeys-json.mjs",
     "dev": "vite",
     "build": "vite build && node scripts/make-update.mjs",
     "check:undef": "node scripts/check-undef.mjs",
