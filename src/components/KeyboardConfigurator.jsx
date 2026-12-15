@@ -11,6 +11,7 @@ import { allCfgEmpty } from '../services/config-empty.js';
 import NewProtoConfigurator from './NewProtoConfigurator';
 import KeyConfigPanel from './KeyConfigPanel';
 import ConfigListPanel from './ConfigListPanel';
+import ShortcutSearch from './ShortcutSearch';
 import toast from 'react-hot-toast';
 
 function createDefaultConfig(count) {
@@ -489,6 +490,9 @@ const KeyboardConfigurator = () => {
             <p className="text-xs text-gray-400 mt-3">{t('点击左侧按键选择要配置的物理按键，在下方设置功能。支持键盘、鼠标、多媒体和多键合一四种模式。')}</p>
           </div>
 
+          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+            <ShortcutSearch onApply={(h) => handleConfigChange({ ...(currentConfig || {}), mode: KEY_MODE.KEYBOARD, keyCode: h.keyCode, modifier: h.modifier || 0 })} />
+          </div>
           <KeyConfigPanel config={currentConfig} onChange={handleConfigChange} multiKeyOnly={multiKeyOnly} multiKeyLen={multiKeyLen} />
 
           {hasRgb && (
