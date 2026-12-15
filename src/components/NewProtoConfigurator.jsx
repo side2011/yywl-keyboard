@@ -24,6 +24,7 @@ import {
 } from '../services/new-protocol.js';
 import ConfigListPanel from './ConfigListPanel';
 import ShortcutSearch from './ShortcutSearch';
+import { shortcutToMacroSteps } from '../services/hotkey-library';
 import toast from 'react-hot-toast';
 
 // ---- 一键密码: 字符 → HID 按键映射（共享模块，见 services/char-to-hid.js）----
@@ -300,6 +301,7 @@ export default function NewProtoConfigurator() {
   const macroStepsRef = useRef([]);
   const [passwordText, setPasswordText] = useState(''); // 一键密码输入
   const [insertKeyOpen, setInsertKeyOpen] = useState(false); // 手动插入按键面板
+  const [hotkeyHoldMs, setHotkeyHoldMs] = useState(200); // 快捷键生成宏时：按住修饰键的时长(ms)
   const lastStepTimeRef = useRef(0);
   const heldKeysRef = useRef(new Map()); // keyCode → timestamp
   const [selectedStepIdx, setSelectedStepIdx] = useState(null); // 选中的宏步骤索引，用于插入延时
@@ -972,6 +974,21 @@ export default function NewProtoConfigurator() {
   // 修饰键按钮：按住 / 松开
   const insertMacroModifier = (code, hold) => applyMacroKey(code, hold ? MACRO_STEP.DOWN : MACRO_STEP.UP);
 
+  // ---- 快捷键搜索 → 宏步骤（真实按键过程）----
+  // 按住修饰键 → 等 hotkeyHoldMs → 按下/松开主键 → 反向松开修饰键
+  const applyShortcutToMacro = (h) => {
+    const steps = [...(currentConfig.macroSteps || [])];
+    const seq = shortcutToMacroSteps(h, hotkeyHoldMs);
+    const insertAt = (selectedStepIdx !== null && selectedStepIdx >= 0 && selectedStepIdx < steps.length)
+      ? selectedStepIdx + 1
+      : steps.length;
+    steps.splice(insertAt, 0, ...seq);
+    updateConfig({ mode: KEY_MODE.MACRO, macroSteps: steps });
+    macroStepsRef.current = steps;
+    setSelectedStepIdx(null);
+    setReplaceStepIdx(null);
+  };
+
   const removeMacroStep = (idx) => {
     const steps = [...(currentConfig.macroSteps || [])];
     steps.splice(idx, 1);
@@ -1339,9 +1356,6 @@ export default function NewProtoConfigurator() {
             {activeTab === 0 && (
               <div>
                 <div className="mb-4">
-                  <ShortcutSearch onApply={(h) => updateConfig({ mode: KEY_MODE.KEYBOARD, keyCode: h.keyCode, modifier: h.modifier || 0 })} />
-                </div>
-                <div className="mb-4">
                   <label className="text-base font-bold text-gray-700 mb-3 block">{t('修饰键 (可多选)')}</label>
                   <div className="flex flex-wrap gap-2.5">
                     {MODIFIERS.map((mod) => (
@@ -1420,6 +1434,18 @@ export default function NewProtoConfigurator() {
             {/* ---- 宏 Tab ---- */}
             {activeTab === 3 && (
               <div>
+                {/* 快捷键搜索 → 生成真实按键过程的宏步骤（长按修饰键 → 延时 → 按下/松开主键 → 松开修饰键） */}
+                <div className="mb-4 p-4 bg-indigo-50/40 rounded-xl border border-indigo-200">
+                  <ShortcutSearch onApply={applyShortcutToMacro} />
+                  <div className="mt-2 flex items-center gap-2 flex-wrap text-xs text-gray-500">
+                    <span>{t('按住修饰键的时长')}:</span>
+                    <input type="number" min={0} max={5000} value={hotkeyHoldMs}
+                      onChange={(e) => setHotkeyHoldMs(Math.max(0, Math.min(5000, Number(e.target.value) || 0)))}
+                      className="w-20 rounded-lg border border-gray-200 text-sm px-2 py-1 outline-none focus:border-indigo-400 bg-white" />
+                    <span>ms</span>
+                    <span className="text-gray-400">{t('例如 200ms：按住 Ctrl → 等 200ms → 按下/松开 C → 松开 Ctrl')}</span>
+                  </div>
+                </div>
                 {/* 录制工具栏 */}
                 <div className="flex items-center gap-3 mb-4 p-4 bg-gray-50 rounded-xl border border-gray-200">
                   <button
