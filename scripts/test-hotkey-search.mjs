@@ -79,7 +79,11 @@ const np = readFileSync('src/components/NewProtoConfigurator.jsx', 'utf8');
 check('新协议页引入组件', np.includes("import ShortcutSearch from './ShortcutSearch'"));
 check('新协议页引入 shortcutToMacroSteps', np.includes("import { shortcutToMacroSteps } from '../services/hotkey-library'"));
 check('新协议页键盘区不再有搜索（已移走）', !np.includes('ShortcutSearch onApply={(h) => updateConfig({ mode: KEY_MODE.KEYBOARD'));
-check('新协议页宏 Tab 有搜索', /activeTab === 3[\s\S]{0,1600}<ShortcutSearch onApply=\{applyShortcutToMacro\}/.test(np));
+check('新协议页搜索浮层默认收起', np.includes('const [hotkeySearchOpen, setHotkeySearchOpen] = useState(false);'));
+check('新协议页工具栏有搜索开关按钮', np.includes("onClick={() => setHotkeySearchOpen((v) => !v)}") && np.includes("🔍 {t('快捷键搜索')}"));
+check('新协议页搜索为绝对定位浮层', np.includes('absolute left-0 right-0 top-full mt-2 z-30') && np.includes('applyShortcutToMacro(h); setHotkeySearchOpen(false);'));
+check('新协议页常驻搜索块已移除（不再一进宏 Tab 就占一整块）', !np.includes("                {/* 快捷键搜索 → 生成真实按键过程的宏步骤"));
+check('新协议页浮层里仍有快捷键搜索组件', /hotkeySearchOpen && !macroRecording[\s\S]{0,900}<ShortcutSearch onApply=\{\(h\) => \{ applyShortcutToMacro\(h\); setHotkeySearchOpen\(false\); \}\}/.test(np));
 check('新协议页 applyShortcutToMacro 生成宏步骤', np.includes('const applyShortcutToMacro = (h) => {') && np.includes('shortcutToMacroSteps(h, hotkeyHoldMs)'));
 check('新协议页持有时长输入（默认 200ms）', np.includes('useState(200); // 快捷键生成宏时：按住修饰键的时长(ms)') && np.includes("t('按住修饰键的时长')"));
 check('新协议页应用后设为 MACRO 模式', np.includes('updateConfig({ mode: KEY_MODE.MACRO, macroSteps: steps });'));
@@ -116,7 +120,15 @@ check('管理页脚本：草稿存 localStorage', adminJs.includes("yywl-hotkeys
 check('管理页脚本：校验必填+按键', adminJs.includes('名称（中文/英文）至少填一个') && adminJs.includes('按键组合没有设置'));
 check('管理页脚本：导入 JSON', adminJs.includes('FileReader') && adminJs.includes('JSON.parse(reader.result)'));
 check('管理页脚本：导出时不带未启用条目？(保留 enabled 字段)', adminJs.includes('enabled: it.enabled !== false'));
-check('管理页脚本：语法可用（无占位符残留）', !adminJs.includes('__CODE_TO_HID__') && !adminJs.includes('__KEYCODE_LABELS__'));
+check('管理页：弹窗有手动选择区（修饰键 + 主键）', adminHtml.includes('id="captureMods"') && adminHtml.includes('id="captureKeySel"') && adminHtml.includes('id="btnApplyCapture"'));
+check('管理页：手动修饰键 8 位', adminJs.includes("var MOD_BITS = [") && adminJs.includes("[0x08, '左Win']") && adminJs.includes("[0x80, '右Win']"));
+check('管理页：主键下拉（0x04..0x73）', adminJs.includes("return k > 0 && k < 0xE0;"));
+check('管理页：手动应用 applyManualCapture', adminJs.includes('function applyManualCapture()') && adminJs.includes("$('btnApplyCapture').addEventListener('click', applyManualCapture);"));
+check('管理页：确定时校验主键', adminJs.includes("if (!v.keyCode) { toast('请选择主键'); return; }"));
+check('管理页：手动控件聚焦时不吞按键', adminJs.includes("e.target.closest('#captureMods, #captureKeySel, #btnApplyCapture, #btnCancelCapture')"));
+check('管理页：手动改动会同步预览', adminJs.includes('function syncCapturePreview()') && adminJs.includes("cb.addEventListener('change', syncCapturePreview)"));
+check('管理页：捕获到按键会回填手动控件', adminJs.includes('writeManualControls(mod, hid);'));
+check('管理页：语法可用（无占位符残留）', !adminJs.includes('__CODE_TO_HID__') && !adminJs.includes('__KEYCODE_LABELS__'));
 check('管理页脚本语法检查通过', (() => { try { new Function(adminJs); return true; } catch { return false; } })());
 
 // ---- 7) 部署与构建 ----
