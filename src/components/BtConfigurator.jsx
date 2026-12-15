@@ -18,6 +18,7 @@ import ForceUpdateButton from './ForceUpdateButton';
 import { downloadLogs } from '../services/log-buffer';
 import { textToKeyRows } from '../services/char-to-hid';
 import ConfigListPanel from './ConfigListPanel';
+import ShortcutSearch from './ShortcutSearch';
 import toast from 'react-hot-toast';
 import { defaultKnobSwap, mapKnobSlot } from '../services/knob-order';
 import { allLayersEmpty } from '../services/config-empty';
@@ -1595,6 +1596,9 @@ export default function BtConfigurator() {
             {/* 键盘 */}
             {activeTab === MODE.KEY && (
               <div>
+                <div className="mb-4">
+                  <ShortcutSearch onApply={(h) => updateConfig({ mode: MODE.KEY, keyCode: h.keyCode, modifierMask: h.modifier || 0 })} />
+                </div>
                 <div className="mb-3">
                   <label className="text-base font-bold text-gray-700 block mb-2">{t('修饰键（可多选）')}</label>
                   <div className="flex flex-wrap gap-2">
