@@ -37,6 +37,7 @@ check('无匹配返回空数组', searchHotkeys(DEFAULT_HOTKEYS, '不存在的�
 check('enabled=false 不出现在搜索里', searchHotkeys([{ id: 'x', name: '测试', modifier: 0, keyCode: 0x04, enabled: false }], '测试').length === 0);
 
 // ---- 4) public/hotkeys.json 与默认库同步 ----
+const hk = readFileSync('src/services/hotkey-library.js', 'utf8');
 const json = JSON.parse(readFileSync('public/hotkeys.json', 'utf8'));
 check('hotkeys.json 条数与默认库一致', json.items.length === DEFAULT_HOTKEYS.length, json.items.length + ' vs ' + DEFAULT_HOTKEYS.length);
 check('hotkeys.json 内容与默认库一致', JSON.stringify(json.items) === JSON.stringify(DEFAULT_HOTKEYS));
@@ -85,7 +86,13 @@ check('新协议页搜索为绝对定位浮层', np.includes('absolute left-0 ri
 check('新协议页常驻搜索块已移除（不再一进宏 Tab 就占一整块）', !np.includes("                {/* 快捷键搜索 → 生成真实按键过程的宏步骤"));
 check('新协议页浮层里仍有快捷键搜索组件', /hotkeySearchOpen && !macroRecording[\s\S]{0,900}<ShortcutSearch onApply=\{\(h\) => \{ applyShortcutToMacro\(h\); setHotkeySearchOpen\(false\); \}\}/.test(np));
 check('新协议页 applyShortcutToMacro 生成宏步骤', np.includes('const applyShortcutToMacro = (h) => {') && np.includes('shortcutToMacroSteps(h, hotkeyHoldMs)'));
-check('新协议页持有时长输入（默认 200ms）', np.includes('useState(200); // 快捷键生成宏时：按住修饰键的时长(ms)') && np.includes("t('按住修饰键的时长')"));
+check('新协议页持有时长输入（默认 80ms）', np.includes('useState(80); // 快捷键生成宏时：按住修饰键的时长(ms)，默认 80') && np.includes("t('按住修饰键的时长')"));
+check('新协议页示例文案为 80ms', np.includes("t('例如 80ms：按住 Ctrl → 等 80ms → 按下/松开 C → 松开 Ctrl')"));
+check('shortcutToMacroSteps 默认 holdMs=80', hk.includes('export function shortcutToMacroSteps(entry, holdMs = 80)'));
+{
+  const def = shortcutToMacroSteps(copy);
+  check('不传 holdMs 时延时步=80ms', def[1].action === MACRO_ACT.DELAY && def[1].delay === 80, String(def[1] && def[1].delay));
+}
 check('新协议页应用后设为 MACRO 模式', np.includes('updateConfig({ mode: KEY_MODE.MACRO, macroSteps: steps });'));
 
 const bt = readFileSync('src/components/BtConfigurator.jsx', 'utf8');
