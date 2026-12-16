@@ -83,10 +83,10 @@ export const MACRO_ACT = { PRESS: 0x01, DOWN: 0x02, UP: 0x03, DELAY: 0x04 };
 /**
  * 快捷键 → 宏步骤：模拟真实按键过程
  *   按住修饰键 → 等 holdMs → 按下/松开主键（PRESS）→ 反向松开修饰键
- * 例如 Ctrl+C、holdMs=200：
+ * 例如 Ctrl+C、holdMs=80（默认）：
  *   DOWN Ctrl → DELAY 200 → PRESS C → UP Ctrl
  */
-export function shortcutToMacroSteps(entry, holdMs = 200) {
+export function shortcutToMacroSteps(entry, holdMs = 80) {
   const steps = [];
   const mods = MOD_BIT_TO_MACRO_KEY
     .filter(([bit]) => (entry?.modifier || 0) & bit)
