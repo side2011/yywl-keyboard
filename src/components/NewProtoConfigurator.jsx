@@ -301,7 +301,7 @@ export default function NewProtoConfigurator() {
   const macroStepsRef = useRef([]);
   const [passwordText, setPasswordText] = useState(''); // 一键密码输入
   const [insertKeyOpen, setInsertKeyOpen] = useState(false); // 手动插入按键面板
-  const [hotkeyHoldMs, setHotkeyHoldMs] = useState(200); // 快捷键生成宏时：按住修饰键的时长(ms)
+  const [hotkeyHoldMs, setHotkeyHoldMs] = useState(80); // 快捷键生成宏时：按住修饰键的时长(ms)，默认 80
   const [hotkeySearchOpen, setHotkeySearchOpen] = useState(false); // 快捷键搜索浮层（默认收起，不占宏工作区）
   const lastStepTimeRef = useRef(0);
   const heldKeysRef = useRef(new Map()); // keyCode → timestamp
@@ -1495,7 +1495,7 @@ export default function NewProtoConfigurator() {
                           onChange={(e) => setHotkeyHoldMs(Math.max(0, Math.min(5000, Number(e.target.value) || 0)))}
                           className="w-20 rounded-lg border border-gray-200 text-sm px-2 py-1 outline-none focus:border-indigo-400 bg-white" />
                         <span>ms</span>
-                        <span className="text-gray-400">{t('例如 200ms：按住 Ctrl → 等 200ms → 按下/松开 C → 松开 Ctrl')}</span>
+                        <span className="text-gray-400">{t('例如 80ms：按住 Ctrl → 等 80ms → 按下/松开 C → 松开 Ctrl')}</span>
                       </div>
                     </div>
                   )}
