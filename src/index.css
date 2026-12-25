@@ -257,3 +257,10 @@ select:focus, input:focus {
 @keyframes yyPickFade{from{opacity:0}to{opacity:1}}
 @keyframes yyPickBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
 @keyframes yyPickDot{0%,100%{opacity:.25;transform:scale(.85)}50%{opacity:1;transform:scale(1)}}
+
+/* ---- 宏(多键合一)按键选择弹窗：虚拟键盘随屏幕宽度缩放，保证完整显示（不再横向截断） ---- */
+.macro-picker-keys { zoom: 0.84; }
+@media (max-width: 1194px) { .macro-picker-keys { zoom: 0.70; } }
+@media (max-width: 1005px) { .macro-picker-keys { zoom: 0.62; } }
+@media (max-width: 899px)  { .macro-picker-keys { zoom: 0.50; } }
+@media (min-width: 1420px) { .macro-picker-keys { zoom: 1; } }
