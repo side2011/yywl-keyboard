@@ -9,6 +9,7 @@ const check = (name, ok, extra = '') => {
 
 const np = readFileSync('src/components/NewProtoConfigurator.jsx', 'utf8');
 const i18n = readFileSync('src/i18n.js', 'utf8');
+const css = readFileSync('src/index.css', 'utf8');
 
 // ---- 1) 内嵌面板已移除 ----
 check('不再有内嵌的"手动插入按键面板"', !np.includes('手动插入按键面板'));
@@ -29,6 +30,19 @@ check('选修饰键后关闭弹窗并退出改键', np.includes('insertMacroModi
 check('Esc 可关闭弹窗', np.includes("if (e.key !== 'Escape') return;") && np.includes('}, [insertKeyOpen]);'));
 check('工具栏按钮打开弹窗（插入模式）', np.includes('onClick={() => { setReplaceStepIdx(null); setInsertKeyOpen(true); }}'));
 check('工具栏按钮高亮仅插入模式', np.includes('insertKeyOpen && replaceStepIdx === null'));
+
+// ---- 2.5) 键盘完整显示 + 修饰键放在上方 ----
+const iMod = np.indexOf("<span className=\"text-xs font-bold text-gray-500\">{t('修饰键')}</span>");
+const iKeys = np.indexOf('<div className="macro-picker-keys">');
+const iVk = np.indexOf('allowModifiers', np.indexOf('macro-picker-keys'));
+check('弹窗加宽到 1480px（容纳完整键盘）', np.includes('max-w-[1480px]') && !np.includes('max-w-[1160px]'));
+check('修饰键已移到键盘上方（DOM 顺序在前）', iKeys >= 0 && iVk > iKeys && /修饰键[\s\S]{0,2000}macro-picker-keys/.test(np));
+check('虚拟键盘包在缩放容器 .macro-picker-keys 内', /<div className="macro-picker-keys">\s*<VirtualKeyboard/.test(np));
+check('CSS：默认 0.84 缩放', css.includes('.macro-picker-keys { zoom: 0.84; }'));
+check('CSS：<=1194px 缩放 0.70', css.includes('@media (max-width: 1194px) { .macro-picker-keys { zoom: 0.70; } }'));
+check('CSS：<=1005px 缩放 0.62', css.includes('@media (max-width: 1005px) { .macro-picker-keys { zoom: 0.62; } }'));
+check('CSS：<=899px 缩放 0.50', css.includes('@media (max-width: 899px)  { .macro-picker-keys { zoom: 0.50; } }'));
+check('CSS：>=1420px 不缩放', css.includes('@media (min-width: 1420px) { .macro-picker-keys { zoom: 1; } }'));
 
 // ---- 3) 步骤删除按钮 ----
 check('删除按钮为红色实心圆（明显）', np.includes('w-6 h-6 rounded-full bg-red-500 hover:bg-red-600 text-white'));
