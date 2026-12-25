@@ -650,6 +650,11 @@ const en = {
   '蓝牙多键合一是整组触发（修饰键与主键同时按下），没有单独"按住修饰键再松开"的步骤；需要逐键时长请用新协议（版本2.0）的宏。': 'Bluetooth multi-key triggers the whole combo (modifiers + key pressed together) and has no separate press/release steps; use the new-protocol (v2.0) macro when you need per-step timing.',
   '旧协议多键合一是一个统一修饰位 + 按键序列，没有单独的按住/松开步骤；选中快捷键会把修饰键和主键一起写入。': 'The legacy multi-key is one global modifier plus a key sequence, with no separate press/release steps; picking a shortcut writes the modifier and key together.',
   '例如 80ms：按住 Ctrl → 等 80ms → 按下/松开 C → 松开 Ctrl': 'e.g. 80ms: hold Ctrl → wait 80ms → press/release C → release Ctrl',
+  '弹出按键选择窗口，插入到选中步骤后（未选中则追加到末尾）': 'Open the key picker to insert after the selected step (or append if none is selected)',
+  '点击下方按键：插入到选中步骤后（未选中则追加到末尾）': 'Click a key below: it is inserted after the selected step (or appended if none is selected)',
+  '修改第 {n} 步的按键': 'Change the key of step {n}',
+  '修饰键': 'Modifiers',
+  '选好按键后会立即插入/替换并关闭窗口；要再加一个按键，再点工具栏的「插入按键」即可。': 'Once you pick a key it is inserted/replaced and this window closes; click “Insert key” on the toolbar to add another.',
 };
 
 /**
