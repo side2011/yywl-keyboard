@@ -300,7 +300,7 @@ export default function NewProtoConfigurator() {
   const macroRecordingRef = useRef(false);
   const macroStepsRef = useRef([]);
   const [passwordText, setPasswordText] = useState(''); // 一键密码输入
-  const [insertKeyOpen, setInsertKeyOpen] = useState(false); // 手动插入按键面板
+  const [insertKeyOpen, setInsertKeyOpen] = useState(false); // 手动插入/修改按键弹窗
   const [hotkeyHoldMs, setHotkeyHoldMs] = useState(80); // 快捷键生成宏时：按住修饰键的时长(ms)，默认 80
   const [hotkeySearchOpen, setHotkeySearchOpen] = useState(false); // 快捷键搜索浮层（默认收起，不占宏工作区）
   const lastStepTimeRef = useRef(0);
@@ -308,6 +308,18 @@ export default function NewProtoConfigurator() {
   const [selectedStepIdx, setSelectedStepIdx] = useState(null); // 选中的宏步骤索引，用于插入延时
   // 改键模式：点击某个已录好的步骤 → 进入该模式，再点虚拟键盘就"替换"这一步的按键
   const [replaceStepIdx, setReplaceStepIdx] = useState(null);
+  // 宏「插入/修改按键」弹窗：按 Esc 关闭（同时退出改键状态）
+  useEffect(() => {
+    if (!insertKeyOpen) return undefined;
+    const onEsc = (e) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      setInsertKeyOpen(false);
+      setReplaceStepIdx(null);
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, [insertKeyOpen]);
 
   // 灯光 tab 状态
   const rgbModes = getNewProtoRgbModes() || [];
@@ -1456,11 +1468,12 @@ export default function NewProtoConfigurator() {
                     {selectedStepIdx !== null ? `${t('插入延时')} (第${selectedStepIdx + 1}步后)` : t('插入延时')}
                   </button>
                   <button className={`px-4 py-2 text-base font-semibold border rounded-lg transition-colors cursor-pointer ${
-                    insertKeyOpen
+                    insertKeyOpen && replaceStepIdx === null
                       ? 'bg-indigo-600 text-white border-indigo-600'
                       : 'border-indigo-300 text-indigo-600 hover:bg-indigo-50'
                   }`}
-                    onClick={() => setInsertKeyOpen(!insertKeyOpen)} disabled={macroRecording}>
+                    onClick={() => { setReplaceStepIdx(null); setInsertKeyOpen(true); }} disabled={macroRecording}
+                    title={t('弹出按键选择窗口，插入到选中步骤后（未选中则追加到末尾）')}>
                     {t('插入按键')}
                   </button>
                   <button className="px-4 py-2 text-base font-semibold border border-red-200 rounded-lg text-red-500 hover:bg-red-50 transition-colors cursor-pointer"
@@ -1501,65 +1514,6 @@ export default function NewProtoConfigurator() {
                   )}
                 </div>
 
-                {/* 手动插入按键面板 */}
-                {insertKeyOpen && !macroRecording && (
-                  <div className="mb-4 p-4 bg-gray-50 rounded-xl border border-gray-200">
-                    <div className="flex items-center justify-between mb-3 gap-3">
-                      <p className="text-xs text-gray-400">
-                        {replaceStepIdx !== null
-                          ? t('改键中：点击下方按键，会把第 {n} 步换成这个键', { n: replaceStepIdx + 1 })
-                          : t('点击下方按键插入到宏中 (插入到选中步骤后，未选中则追加到末尾)')}
-                      </p>
-                      {replaceStepIdx !== null && (
-                        <button
-                          className="px-2.5 py-1 text-xs font-semibold rounded-md border border-gray-300 text-gray-500 hover:bg-gray-100 transition-colors cursor-pointer flex-shrink-0"
-                          onClick={() => setReplaceStepIdx(null)}>
-                          {t('取消改键')}
-                        </button>
-                      )}
-                      <button
-                        className="px-2.5 py-1 text-xs font-semibold rounded-md border border-gray-300 text-gray-500 hover:bg-gray-100 hover:text-gray-700 transition-colors cursor-pointer flex-shrink-0"
-                        onClick={() => setInsertKeyOpen(false)}
-                        title={t('关闭')}>
-                        × {t('关闭')}
-                      </button>
-                    </div>
-                    <VirtualKeyboard
-                      onSelect={insertMacroKey}
-                      selectedCode={null}
-                      allowModifiers
-                      t={t}
-                    />
-
-                    {/* 修饰键：宏里必须成对出现（按住 → 普通键 → 松开），
-                        所以单独给一排按钮，分别插入 DOWN / UP 步骤 */}
-                    {[
-                      { label: 'Ctrl', code: 0xE0 },
-                      { label: 'Shift', code: 0xE1 },
-                      { label: 'Alt', code: 0xE2 },
-                      { label: 'Win', code: 0xE3 },
-                    ].map((m) => (
-                      <div key={m.code} className="flex items-center gap-2 mb-1.5">
-                        <span className="text-xs text-gray-500 w-16">{m.label}</span>
-                        <button
-                          className="px-2.5 py-1 text-xs font-semibold rounded-md border border-blue-300 text-blue-700 bg-blue-50 hover:bg-blue-100 transition-colors cursor-pointer"
-                          onClick={() => insertMacroModifier(m.code, true)}
-                          title={t('插入「按住 {k}」步骤（宏里配合后面的普通键使用）', { k: m.label })}>
-                          {t('按住')}
-                        </button>
-                        <button
-                          className="px-2.5 py-1 text-xs font-semibold rounded-md border border-gray-300 text-gray-600 bg-white hover:bg-gray-100 transition-colors cursor-pointer"
-                          onClick={() => insertMacroModifier(m.code, false)}
-                          title={t('插入「松开 {k}」步骤', { k: m.label })}>
-                          {t('松开')}
-                        </button>
-                      </div>
-                    ))}
-
-
-                  </div>
-                )}
-
                 {/* 录制提示 */}
                 {macroRecording && (
                   <div className="mb-4 p-4 rounded-xl bg-red-50 border-2 border-red-300 text-center">
@@ -1581,7 +1535,7 @@ export default function NewProtoConfigurator() {
                   </div>
                 )}
 
-                {/* 步骤：横向小卡片（每张卡右上角 × 可删） */}
+                {/* 步骤：横向小卡片（右上角红色 × 删除此步） */}
                 <div className="flex flex-wrap gap-2 max-h-[320px] overflow-y-auto pr-1">
                   {(currentConfig.macroSteps || []).length === 0 ? (
                     <div className="w-full text-center py-8 text-gray-400">
@@ -1592,7 +1546,7 @@ export default function NewProtoConfigurator() {
                     (currentConfig.macroSteps || []).map((step, idx) => (
                       <div
                         key={idx}
-                        className={'relative w-[124px] rounded-xl border-2 px-2 pt-2 pb-2.5 transition-all ' + (
+                        className={'relative w-[132px] rounded-xl border-2 px-2 pt-2 pb-2.5 transition-all ' + (
                           selectedStepIdx === idx
                             ? 'border-indigo-400 bg-indigo-50 shadow-sm'
                             : step.action === MACRO_STEP.DELAY ? 'bg-amber-50 border-amber-200 hover:border-amber-300' : 'bg-white border-gray-200 hover:border-gray-300'
@@ -1602,7 +1556,7 @@ export default function NewProtoConfigurator() {
                           if (step.action === MACRO_STEP.DELAY) return;
                           setSelectedStepIdx(selectedStepIdx === idx ? null : idx);
                         }}>
-                        <div className="flex items-center justify-between gap-1 mb-1">
+                        <div className="flex items-center justify-between gap-1 mb-1 pr-6">
                           <span className="text-[11px] text-gray-400 font-mono">#{idx + 1}</span>
                           <span className={'text-[10px] font-bold px-1.5 py-0.5 rounded-full ' + (
                             step.action === MACRO_STEP.PRESS ? 'bg-indigo-100 text-indigo-700'
@@ -1645,8 +1599,9 @@ export default function NewProtoConfigurator() {
                         )}
                         {!macroRecording && (
                           <button
-                            className="absolute top-1 right-1 w-4 h-4 rounded-full text-gray-300 hover:text-red-500 hover:bg-red-50 flex items-center justify-center text-xs leading-none cursor-pointer"
+                            className="absolute top-1 right-1 w-6 h-6 rounded-full bg-red-500 hover:bg-red-600 text-white shadow-sm flex items-center justify-center text-base font-bold leading-none cursor-pointer transition-colors"
                             title={t('删除此步')}
+                            aria-label={t('删除此步')}
                             onClick={(e) => { e.stopPropagation(); removeMacroStep(idx); }}>×</button>
                         )}
                       </div>
@@ -1856,6 +1811,84 @@ export default function NewProtoConfigurator() {
           </div>
         </div>
       </div>
+
+      {/* ---- 宏：插入/修改按键 — 独立浮层弹窗（盖在页面上，不与宏步骤区混排）---- */}
+      {insertKeyOpen && !macroRecording && (
+        <div className="fixed inset-0 z-[60] bg-slate-900/45 flex items-center justify-center p-4"
+          onClick={() => { setInsertKeyOpen(false); setReplaceStepIdx(null); }}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-[1160px] max-h-[90vh] flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}>
+            {/* 弹窗标题栏 */}
+            <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-gray-200 bg-gray-50">
+              <div className="min-w-0">
+                <div className="text-base font-bold text-gray-800">
+                  {replaceStepIdx !== null
+                    ? t('修改第 {n} 步的按键', { n: replaceStepIdx + 1 })
+                    : t('插入按键')}
+                </div>
+                <div className="text-xs text-gray-500 mt-1">
+                  {replaceStepIdx !== null
+                    ? t('改键中：点击下方按键，会把第 {n} 步换成这个键', { n: replaceStepIdx + 1 })
+                    : t('点击下方按键：插入到选中步骤后（未选中则追加到末尾）')}
+                </div>
+              </div>
+              <div className="flex items-center gap-2 flex-shrink-0">
+                {replaceStepIdx !== null && (
+                  <button
+                    className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-gray-300 text-gray-600 bg-white hover:bg-gray-100 transition-colors cursor-pointer"
+                    onClick={() => setReplaceStepIdx(null)}>
+                    {t('取消改键')}
+                  </button>
+                )}
+                <button
+                  className="px-3 py-1.5 text-sm font-semibold rounded-lg border border-gray-300 text-gray-600 bg-white hover:bg-gray-100 transition-colors cursor-pointer"
+                  onClick={() => { setInsertKeyOpen(false); setReplaceStepIdx(null); }}
+                  title={t('关闭')}>
+                  × {t('关闭')}
+                </button>
+              </div>
+            </div>
+            {/* 弹窗内容：虚拟键盘 + 修饰键 */}
+            <div className="p-4 overflow-y-auto">
+              <VirtualKeyboard
+                onSelect={(code) => { insertMacroKey(code); setInsertKeyOpen(false); setReplaceStepIdx(null); }}
+                selectedCode={null}
+                allowModifiers
+                t={t}
+              />
+              {/* 修饰键：宏里必须成对出现（按住 → 普通键 → 松开），单独一排按钮分别插入 DOWN / UP 步骤 */}
+              <div className="mt-3 pt-3 border-t border-gray-100 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                <span className="text-xs font-bold text-gray-500">{t('修饰键')}</span>
+                {[
+                  { label: 'Ctrl', code: 0xE0 },
+                  { label: 'Shift', code: 0xE1 },
+                  { label: 'Alt', code: 0xE2 },
+                  { label: 'Win', code: 0xE3 },
+                ].map((m) => (
+                  <div key={m.code} className="flex items-center gap-1.5">
+                    <span className="text-xs text-gray-500 w-10">{m.label}</span>
+                    <button
+                      className="px-2.5 py-1 text-xs font-semibold rounded-md border border-blue-300 text-blue-700 bg-blue-50 hover:bg-blue-100 transition-colors cursor-pointer"
+                      onClick={() => { insertMacroModifier(m.code, true); setInsertKeyOpen(false); setReplaceStepIdx(null); }}
+                      title={t('插入「按住 {k}」步骤（宏里配合后面的普通键使用）', { k: m.label })}>
+                      {t('按住')}
+                    </button>
+                    <button
+                      className="px-2.5 py-1 text-xs font-semibold rounded-md border border-gray-300 text-gray-600 bg-white hover:bg-gray-100 transition-colors cursor-pointer"
+                      onClick={() => { insertMacroModifier(m.code, false); setInsertKeyOpen(false); setReplaceStepIdx(null); }}
+                      title={t('插入「松开 {k}」步骤', { k: m.label })}>
+                      {t('松开')}
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-3 text-[11px] text-gray-400">
+                {t('选好按键后会立即插入/替换并关闭窗口；要再加一个按键，再点工具栏的「插入按键」即可。')}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
