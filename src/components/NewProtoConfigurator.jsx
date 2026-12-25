@@ -1816,7 +1816,7 @@ export default function NewProtoConfigurator() {
       {insertKeyOpen && !macroRecording && (
         <div className="fixed inset-0 z-[60] bg-slate-900/45 flex items-center justify-center p-4"
           onClick={() => { setInsertKeyOpen(false); setReplaceStepIdx(null); }}>
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-[1160px] max-h-[90vh] flex flex-col overflow-hidden"
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-[1480px] max-h-[90vh] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}>
             {/* 弹窗标题栏 */}
             <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-gray-200 bg-gray-50">
@@ -1848,17 +1848,11 @@ export default function NewProtoConfigurator() {
                 </button>
               </div>
             </div>
-            {/* 弹窗内容：虚拟键盘 + 修饰键 */}
+            {/* 弹窗内容：修饰键放上面，虚拟键盘在下面（修饰键更清晰，键盘按屏幕缩放完整显示） */}
             <div className="p-4 overflow-y-auto">
-              <VirtualKeyboard
-                onSelect={(code) => { insertMacroKey(code); setInsertKeyOpen(false); setReplaceStepIdx(null); }}
-                selectedCode={null}
-                allowModifiers
-                t={t}
-              />
               {/* 修饰键：宏里必须成对出现（按住 → 普通键 → 松开），单独一排按钮分别插入 DOWN / UP 步骤 */}
-              <div className="mt-3 pt-3 border-t border-gray-100 flex flex-wrap items-center gap-x-4 gap-y-1.5">
-                <span className="text-xs font-bold text-gray-500">{t('修饰键')}</span>
+              <div className="mb-3 pb-3 border-b border-gray-100 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                <span className="text-sm font-bold text-gray-600">{t('修饰键')}</span>
                 {[
                   { label: 'Ctrl', code: 0xE0 },
                   { label: 'Shift', code: 0xE1 },
@@ -1882,7 +1876,16 @@ export default function NewProtoConfigurator() {
                   </div>
                 ))}
               </div>
-              <div className="mt-3 text-[11px] text-gray-400">
+              {/* 虚拟键盘：由 CSS .macro-picker-keys 按屏幕宽度缩放，小键盘/功能区保证完整显示 */}
+              <div className="macro-picker-keys">
+                <VirtualKeyboard
+                  onSelect={(code) => { insertMacroKey(code); setInsertKeyOpen(false); setReplaceStepIdx(null); }}
+                  selectedCode={null}
+                  allowModifiers
+                  t={t}
+                />
+              </div>
+              <div className="mt-2 text-[11px] text-gray-400">
                 {t('选好按键后会立即插入/替换并关闭窗口；要再加一个按键，再点工具栏的「插入按键」即可。')}
               </div>
             </div>
