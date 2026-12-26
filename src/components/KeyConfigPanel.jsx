@@ -485,7 +485,7 @@ export default function KeyConfigPanel({ config, onChange, multiKeyOnly, multiKe
                       isShifted ? 'bg-violet-600 text-white' : 'bg-indigo-600 text-white'
                     }`}>
                       {isShifted && <span className="text-[10px] opacity-70">⇧</span>}
-                      {label}
+                      {t(label)}
                       <button className="w-4 h-4 rounded-full hover:bg-white/20 flex items-center justify-center text-white text-xs cursor-pointer" onClick={() => removeMultiKey(idx)}>x</button>
                     </span>
                   );
