@@ -471,11 +471,25 @@ export default function NewProtoConfigurator() {
       }
     };
 
+    // 窗口失焦（如 Alt+Tab 切到别的程序、或系统抢走按键导致收不到 keyup）：
+    // 把仍处于按住状态的键收尾成 PRESS/UP，避免宏回放时按键卡住
+    const onWindowBlur = () => {
+      if (macroRecording && macroRecordingRef.current) finalizeHeldMacroKeys();
+    };
+    // 录制中被关闭页面/标签（如 Ctrl+W）时提醒一下，避免把刚录的步骤丢了
+    const onBeforeUnload = (e) => {
+      if (macroRecording && macroRecordingRef.current) { e.preventDefault(); e.returnValue = ''; }
+    };
+
     window.addEventListener('keydown', handler, true);
     window.addEventListener('keyup', keyUpHandler, true);
+    window.addEventListener('blur', onWindowBlur);
+    if (macroRecording) window.addEventListener('beforeunload', onBeforeUnload);
     return () => {
       window.removeEventListener('keydown', handler, true);
       window.removeEventListener('keyup', keyUpHandler, true);
+      window.removeEventListener('blur', onWindowBlur);
+      if (macroRecording) window.removeEventListener('beforeunload', onBeforeUnload);
     };
   }, [capturing, macroRecording]);
 
@@ -879,7 +893,41 @@ export default function NewProtoConfigurator() {
   };
 
   // ---- 宏录制 ----
+  // 收尾仍在按住状态的键：短按(<300ms)记为按下(PRESS)，长按记为松开(UP)，并清空按住表。
+  // 主要用于窗口失焦/系统抢键（keyup 收不到）以及停止录制时仍按着键的情况，避免宏回放卡键。
+  const finalizeHeldMacroKeys = () => {
+    if (!heldKeysRef.current || heldKeysRef.current.size === 0) return false;
+    const steps = [...(macroStepsRef.current || [])];
+    const now = Date.now();
+    let changed = false;
+    // 按「后按下的先松开」逆序处理，保证组合键（如 Ctrl+C）收尾顺序正确
+    Array.from(heldKeysRef.current.entries()).reverse().forEach(([hidCode, downTime]) => {
+      const holdDuration = now - downTime;
+      if (holdDuration <= 300) {
+        const lastIdx = steps.length - 1;
+        if (lastIdx >= 0 && steps[lastIdx].action === MACRO_STEP.DOWN && steps[lastIdx].keyCode === hidCode) {
+          steps[lastIdx] = { ...steps[lastIdx], action: MACRO_STEP.PRESS };
+          changed = true;
+          return;
+        }
+      }
+      steps.push({ action: MACRO_STEP.UP, keyCode: hidCode, delay: 0 });
+      changed = true;
+    });
+    heldKeysRef.current.clear();
+    lastStepTimeRef.current = now;
+    if (changed) {
+      macroStepsRef.current = steps;
+      updateConfig({ macroSteps: steps });
+    }
+    return changed;
+  };
+
   const startMacroRecording = () => {
+    // 录制前把浮层/弹窗收起来，避免录制中还在操作它们
+    setHotkeySearchOpen(false);
+    setInsertKeyOpen(false);
+    setReplaceStepIdx(null);
     setMacroRecording(true);
     macroRecordingRef.current = true;
     macroStepsRef.current = [];
@@ -889,6 +937,7 @@ export default function NewProtoConfigurator() {
   };
 
   const stopMacroRecording = () => {
+    finalizeHeldMacroKeys();
     setMacroRecording(false);
     macroRecordingRef.current = false;
     heldKeysRef.current.clear();
@@ -935,6 +984,7 @@ export default function NewProtoConfigurator() {
   };
 
   const addMacroDelay = () => {
+    if (macroRecordingRef.current) return; // 录制中禁止插入延时
     const steps = [...(currentConfig.macroSteps || [])];
     if (selectedStepIdx !== null && selectedStepIdx >= 0 && selectedStepIdx < steps.length) {
       // 不允许在 DELAY 步骤后面插入延时
@@ -960,6 +1010,7 @@ export default function NewProtoConfigurator() {
   // action 不传时：普通键用 PRESS；修饰键(0xE0-0xE7)默认用 DOWN（按住），
   // 单独一个 PRESS 的修饰键没有意义（它必须配合后继按键）。
   const applyMacroKey = (code, action) => {
+    if (macroRecordingRef.current) return; // 录制中禁止手动插入/改键
     const steps = [...(currentConfig.macroSteps || [])];
     // ① 改键模式：把选中步骤的 keyCode 换掉，并采用本次选择的动作（按下/长按/松开）；延时步不参与
     if (replaceStepIdx !== null && replaceStepIdx >= 0 && replaceStepIdx < steps.length
@@ -993,6 +1044,7 @@ export default function NewProtoConfigurator() {
   // ---- 快捷键搜索 → 宏步骤（真实按键过程）----
   // 按住修饰键 → 等 hotkeyHoldMs → 按下/松开主键 → 反向松开修饰键
   const applyShortcutToMacro = (h) => {
+    if (macroRecordingRef.current) return; // 录制中禁止用快捷键搜索生成步骤
     const steps = [...(currentConfig.macroSteps || [])];
     const seq = shortcutToMacroSteps(h, hotkeyHoldMs);
     const insertAt = (selectedStepIdx !== null && selectedStepIdx >= 0 && selectedStepIdx < steps.length)
@@ -1021,6 +1073,7 @@ export default function NewProtoConfigurator() {
   };
 
   const clearMacroSteps = () => {
+    if (macroRecordingRef.current) return; // 录制中禁止清空
     updateConfig({ macroSteps: [] });
     macroStepsRef.current = [];
     setSelectedStepIdx(null);
@@ -1028,6 +1081,7 @@ export default function NewProtoConfigurator() {
 
   // ---- 一键密码: 文本 → 宏按键步骤 ----
   const generatePasswordSteps = () => {
+    if (macroRecordingRef.current) return; // 录制中禁止一键密码生成
     const text = passwordText;
     if (!text || !text.length) {
       toast.error(t('请输入要输出的密码内容'));
@@ -1205,7 +1259,7 @@ export default function NewProtoConfigurator() {
       {/* ---- 主体内容 ---- */}
       <div className="flex flex-col lg:flex-row gap-4 p-4 w-full">
         {/* ==== 左栏: 按键网格 + 操作 ==== */}
-        <div className="lg:w-[360px] xl:w-[400px] flex-shrink-0 space-y-4 lg:sticky lg:top-[64px] lg:self-start lg:max-h-[calc(100vh-80px)] lg:overflow-y-auto lg:overscroll-contain lg:pr-1 lg:z-10">
+        <div className={`lg:w-[360px] xl:w-[400px] flex-shrink-0 space-y-4 lg:sticky lg:top-[64px] lg:self-start lg:max-h-[calc(100vh-80px)] lg:overflow-y-auto lg:overscroll-contain lg:pr-1 lg:z-10 ${macroRecording ? 'pointer-events-none opacity-50 select-none' : ''}`}>
           {/* 按键网格 */}
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
             <div className="flex items-center justify-between mb-4">
@@ -1225,7 +1279,7 @@ export default function NewProtoConfigurator() {
                 return (
                   <button key={i}
                     {...dragProps(i)}
-                    disabled={loading}
+                    disabled={loading || macroRecording}
                     title={t('可拖动到另一个按键上互换功能')}
                     className={`relative ${compact ? 'p-2.5' : 'p-5'} rounded-xl border-2 transition-all text-left ${extraCls} ${
                       loading ? 'cursor-not-allowed opacity-60 border-gray-200 bg-gray-50' : 'cursor-pointer'
@@ -1236,7 +1290,7 @@ export default function NewProtoConfigurator() {
                     } ${
                       overIndex === i && dragIndex !== null && dragIndex !== i ? 'ring-2 ring-indigo-400 ring-offset-1' : ''
                     }`}
-                    onClick={() => !loading && setSelectedKey(i)}>
+                    onClick={() => !loading && !macroRecording && setSelectedKey(i)}>
                     <div className={`flex items-center justify-between ${compact ? 'mb-1' : 'mb-2'}`}>
                       <span className={`${compact ? 'text-xs px-2 py-0.5' : 'text-base px-3 py-1'} font-bold rounded-full ${isSel ? 'bg-indigo-500 text-white' : 'bg-gray-100 text-gray-500'}`}>{label || 'K' + (i + 1)}</span>
                       {!compact && keyConfigs[i]?.mode > 0 && (
@@ -1364,7 +1418,7 @@ export default function NewProtoConfigurator() {
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
             <div className="flex gap-1.5 mb-5 bg-gray-100 p-1.5 rounded-xl">
               {tabs.map((tab, idx) => (
-                <button key={tab.mode} className={activeTab === idx ? tabActive : tabNormal} onClick={() => setActiveTab(idx)}>{tab.label}</button>
+                <button key={tab.mode} disabled={macroRecording} className={(activeTab === idx ? tabActive : tabNormal) + (macroRecording ? ' opacity-50 cursor-not-allowed' : '')} onClick={() => { if (macroRecording) return; setActiveTab(idx); }}>{tab.label}</button>
               ))}
             </div>
 
@@ -1466,55 +1520,38 @@ export default function NewProtoConfigurator() {
                       <><span className="w-2.5 h-2.5 bg-red-400 rounded-full" /> {t('开始录制')}</>
                     )}
                   </button>
-                  <button className="px-4 py-2 text-base font-semibold border border-gray-300 rounded-lg text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer"
-                    onClick={addMacroDelay} disabled={macroRecording}>
+                  <button className={`px-4 py-2 text-base font-semibold border rounded-lg transition-colors ${macroRecording ? 'border-gray-200 text-gray-400 bg-gray-100 cursor-not-allowed opacity-60' : 'border-gray-300 text-gray-600 hover:bg-gray-100 cursor-pointer'}`}
+                    onClick={addMacroDelay} disabled={macroRecording} title={macroRecording ? t('录制中不可用，请先停止录制') : undefined}>
                     {selectedStepIdx !== null ? `${t('插入延时')} (第${selectedStepIdx + 1}步后)` : t('插入延时')}
                   </button>
-                  <button className={`px-4 py-2 text-base font-semibold border rounded-lg transition-colors cursor-pointer ${
-                    insertKeyOpen && replaceStepIdx === null
-                      ? 'bg-indigo-600 text-white border-indigo-600'
-                      : 'border-indigo-300 text-indigo-600 hover:bg-indigo-50'
+                  <button className={`px-4 py-2 text-base font-semibold border rounded-lg transition-colors ${
+                    macroRecording
+                      ? 'border-gray-200 text-gray-400 bg-gray-100 cursor-not-allowed opacity-60'
+                      : insertKeyOpen && replaceStepIdx === null
+                        ? 'bg-indigo-600 text-white border-indigo-600 cursor-pointer'
+                        : 'border-indigo-300 text-indigo-600 hover:bg-indigo-50 cursor-pointer'
                   }`}
-                    onClick={() => { setReplaceStepIdx(null); setMacroPickerAction(MACRO_STEP.PRESS); setInsertKeyOpen(true); }} disabled={macroRecording}
-                    title={t('弹出按键选择窗口，插入到选中步骤后（未选中则追加到末尾）')}>
+                    onClick={() => { if (macroRecording) return; setReplaceStepIdx(null); setMacroPickerAction(MACRO_STEP.PRESS); setInsertKeyOpen(true); }} disabled={macroRecording}
+                    title={macroRecording ? t('录制中不可用，请先停止录制') : t('弹出按键选择窗口，插入到选中步骤后（未选中则追加到末尾）')}>
                     {t('插入按键')}
                   </button>
-                  <button className="px-4 py-2 text-base font-semibold border border-red-200 rounded-lg text-red-500 hover:bg-red-50 transition-colors cursor-pointer"
-                    onClick={clearMacroSteps} disabled={macroRecording}>{t('清空')}</button>
-                  <button className={`px-4 py-2 text-base font-semibold border rounded-lg transition-colors cursor-pointer ${
-                    hotkeySearchOpen
-                      ? 'bg-indigo-600 text-white border-indigo-600'
-                      : 'border-indigo-300 text-indigo-600 hover:bg-indigo-50'
+                  <button className={`px-4 py-2 text-base font-semibold border rounded-lg transition-colors ${macroRecording ? 'border-gray-200 text-gray-400 bg-gray-100 cursor-not-allowed opacity-60' : 'border-red-200 text-red-500 hover:bg-red-50 cursor-pointer'}`}
+                    onClick={clearMacroSteps} disabled={macroRecording} title={macroRecording ? t('录制中不可用，请先停止录制') : undefined}>{t('清空')}</button>
+                  <button className={`px-4 py-2 text-base font-semibold border rounded-lg transition-colors ${
+                    macroRecording
+                      ? 'border-gray-200 text-gray-400 bg-gray-100 cursor-not-allowed opacity-60'
+                      : hotkeySearchOpen
+                        ? 'bg-indigo-600 text-white border-indigo-600 cursor-pointer'
+                        : 'border-indigo-300 text-indigo-600 hover:bg-indigo-50 cursor-pointer'
                   }`}
-                    onClick={() => setHotkeySearchOpen((v) => !v)} disabled={macroRecording}
-                    title={t('快捷键搜索')}>
+                    onClick={() => { if (macroRecording) return; setHotkeySearchOpen((v) => !v); }} disabled={macroRecording}
+                    title={macroRecording ? t('录制中不可用，请先停止录制') : t('快捷键搜索')}>
                     🔍 {t('快捷键搜索')}
                   </button>
                   <span className="text-sm text-gray-500 ml-auto">
                     {(currentConfig.macroSteps || []).length} {t('步')}
                   </span>
                   </div>
-                  {hotkeySearchOpen && !macroRecording && (
-                    <div className="absolute left-0 right-0 top-full mt-2 z-30 p-4 bg-white rounded-xl border-2 border-indigo-200 shadow-xl">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex-1 min-w-0">
-                          <ShortcutSearch onApply={(h) => { applyShortcutToMacro(h); setHotkeySearchOpen(false); }} />
-                        </div>
-                        <button className="px-2.5 py-1 text-xs font-semibold rounded-md border border-gray-300 text-gray-500 hover:bg-gray-100 transition-colors cursor-pointer flex-shrink-0"
-                          onClick={() => setHotkeySearchOpen(false)}>
-                          × {t('关闭')}
-                        </button>
-                      </div>
-                      <div className="mt-2 flex items-center gap-2 flex-wrap text-xs text-gray-500">
-                        <span>{t('按住修饰键的时长')}:</span>
-                        <input type="number" min={0} max={5000} value={hotkeyHoldMs}
-                          onChange={(e) => setHotkeyHoldMs(Math.max(0, Math.min(5000, Number(e.target.value) || 0)))}
-                          className="w-20 rounded-lg border border-gray-200 text-sm px-2 py-1 outline-none focus:border-indigo-400 bg-white" />
-                        <span>ms</span>
-                        <span className="text-gray-400">{t('例如 80ms：按住 Ctrl → 等 80ms → 按下/松开 C → 松开 Ctrl')}</span>
-                      </div>
-                    </div>
-                  )}
                 </div>
 
                 {/* 录制提示 */}
@@ -1525,6 +1562,8 @@ export default function NewProtoConfigurator() {
                       <span className="text-sm font-bold text-red-700">{t('录制中...')}</span>
                     </div>
                     <p className="text-xs text-red-600">{t('请在键盘上按下想要的按键序列，完成后点击"停止录制"或按 Esc 结束')}</p>
+                    <p className="text-xs text-red-500 mt-1.5">{t('录制期间其它编辑按钮（插入延时 / 插入按键 / 清空 / 快捷键搜索 / 一键密码 / 切换页签 / 左侧按键）均已锁定，只能按「停止录制」或 Esc 结束。')}</p>
+                    <p className="text-xs text-red-400 mt-1">{t('浏览器或系统占用的组合键（如 Ctrl+W 关闭标签、Ctrl+T 新标签、Alt+Tab 切换窗口、Win+L 锁屏、Alt+F4 关闭窗口）网页收不到，请结束录制后用工具栏的「插入按键」手动添加，或用「快捷键搜索」选择。')}</p>
                   </div>
                 )}
 
@@ -1622,7 +1661,7 @@ export default function NewProtoConfigurator() {
                   <div className="flex gap-2">
                     <input
                       type="text"
-                      className="flex-1 rounded-lg border border-indigo-200 text-sm px-3 py-2 outline-none focus:border-indigo-400 bg-white"
+                      className="flex-1 rounded-lg border border-indigo-200 text-sm px-3 py-2 outline-none focus:border-indigo-400 bg-white disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed"
                       placeholder={t('输入要输出的密码内容...')}
                       value={passwordText}
                       onChange={(e) => setPasswordText(e.target.value)}
@@ -1630,7 +1669,7 @@ export default function NewProtoConfigurator() {
                       onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); generatePasswordSteps(); } }}
                     />
                     <button
-                      className="px-5 py-2 text-sm font-bold bg-indigo-600 text-white rounded-lg hover:bg-indigo-500 transition-colors cursor-pointer flex-shrink-0"
+                      className={`px-5 py-2 text-sm font-bold rounded-lg transition-colors flex-shrink-0 ${macroRecording ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : 'bg-indigo-600 text-white hover:bg-indigo-500 cursor-pointer'}`}
                       onClick={generatePasswordSteps}
                       disabled={macroRecording}>
                       {t('生成按键')}
@@ -1815,6 +1854,15 @@ export default function NewProtoConfigurator() {
           </div>
         </div>
       </div>
+
+      {/* ---- 快捷键搜索：大列表弹窗 ---- */}
+      <ShortcutSearch
+        open={hotkeySearchOpen && !macroRecording}
+        onClose={() => setHotkeySearchOpen(false)}
+        onApply={(h) => { applyShortcutToMacro(h); setHotkeySearchOpen(false); }}
+        holdMs={hotkeyHoldMs}
+        onHoldMsChange={setHotkeyHoldMs}
+      />
 
       {/* ---- 宏：插入/修改按键 — 独立浮层弹窗（盖在页面上，不与宏步骤区混排）---- */}
       {insertKeyOpen && !macroRecording && (
