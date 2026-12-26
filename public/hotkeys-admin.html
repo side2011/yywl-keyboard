@@ -13,7 +13,7 @@
   .hero h1 { font-size: 1.3rem; font-weight: 800; }
   .hero p { font-size: .86rem; opacity: .9; margin-top: 4px; }
   .hero a { color: #fff; opacity: .9; font-size: .82rem; }
-  .wrap { max-width: 1180px; margin: 18px auto 40px; padding: 0 16px; }
+  .wrap { max-width: 1620px; margin: 18px auto 40px; padding: 0 16px; }
   .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.04); }
   .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   input[type="text"], input[type="search"], select, textarea { border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 9px; font-size: .88rem; outline: none; background: #fff; color: #1e293b; }
@@ -78,12 +78,16 @@
       <table>
         <thead>
           <tr>
-            <th style="width:44px">启用</th>
-            <th style="width:150px">名称（中文）</th>
-            <th style="width:170px">名称（English）</th>
-            <th style="width:130px">分类</th>
-            <th style="width:250px">按键组合</th>
-            <th style="width:86px">操作</th>
+            <th style="width:40px">启用</th>
+            <th style="width:130px">名称（中文）</th>
+            <th style="width:140px">名称（English）</th>
+            <th style="width:92px">平台</th>
+            <th style="width:88px">软件</th>
+            <th style="width:100px">分类</th>
+            <th style="width:215px">按键组合</th>
+            <th style="width:170px">备注（中文）</th>
+            <th style="width:170px">备注（English）</th>
+            <th style="width:64px">操作</th>
           </tr>
         </thead>
         <tbody id="tbody"></tbody>
@@ -106,7 +110,10 @@
       ⚠️ 注意：<br>
       · 名称和按键都不能为空；「按键组合」请点「捕获」后按下组合键（Esc 取消），或直接在输入框里改按键编码<br>
       · 同一个按键组合可以重复出现（不同名称），但重复名称会在搜索里并列显示，建议名称唯一<br>
-      · 这里只改「快捷键搜索」的候选列表，不会修改键盘里已经保存的配置；用户需要在配置页重新选用一次
+      · 这里只改「快捷键搜索」的候选列表，不会修改键盘里已经保存的配置；用户需要在配置页重新选用一次<br>
+      · 平台：Windows / macOS / Linux / 通用（macOS 的 Command 在按键数据里用 Win 位表示、Option 用 Alt 位表示；页面显示会自动用 ⌘⌥⌃⇧ 符号）<br>
+      · 软件 / 备注：会显示在“快捷键搜索”大列表里，也参与搜索（例如搜“Excel”“锁屏”）；备注建议写清版本或软件差异<br>
+      · 多步快捷键（例如 Excel 粘贴数值 = Ctrl+Alt+V → V → Enter）的 sequence 字段请通过「导入/导出 JSON」编辑；用「捕获/手动」改键会把该条改回单步
     </div>
   </div>
 </div>
