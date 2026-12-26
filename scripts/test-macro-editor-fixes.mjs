@@ -17,14 +17,16 @@ check('插入逻辑不再直接 return 掉修饰键', !ui.includes('if (code >= 
 check('有 applyMacroKey 统一入口', ui.includes('const applyMacroKey = (code, action) =>'));
 check('修饰键默认插入 DOWN（按住）', ui.includes('const isModifier = code >= 0xE0 && code <= 0xE7;') && ui.includes('const act = action !== undefined ? action : (isModifier ? MACRO_STEP.DOWN : MACRO_STEP.PRESS);'));
 check('有 insertMacroModifier(按住/松开)', ui.includes('const insertMacroModifier = (code, hold) => applyMacroKey(code, hold ? MACRO_STEP.DOWN : MACRO_STEP.UP);'));
-check('面板里有 Ctrl/Shift/Alt/Win 四个码', ui.includes("{ label: 'Ctrl', code: 0xE0 }") && ui.includes("{ label: 'Shift', code: 0xE1 }") && ui.includes("{ label: 'Alt', code: 0xE2 }") && ui.includes("{ label: 'Win', code: 0xE3 }"));
+check('修饰键含左/右 8 个码 (0xE0..0xE7)', ['左Ctrl', '左Shift', '左Alt', '左Win', '右Ctrl', '右Shift', '右Alt', '右Win'].every((lab, i) => ui.includes(`{ label: '${lab}', code: 0xE${i} }`)));
+check('弹窗可选动作：按下/长按/松开', ui.includes("{ action: MACRO_STEP.PRESS, label: '按下' }") && ui.includes("{ action: MACRO_STEP.DOWN, label: '长按' }") && ui.includes("{ action: MACRO_STEP.UP, label: '松开' }"));
+check('虚拟键盘点击使用所选动作', ui.includes('const insertMacroKey = (code) => applyMacroKey(code, macroPickerAction);'));
 check('按住/松开按钮接好了', ui.includes('insertMacroModifier(m.code, true)') && ui.includes('insertMacroModifier(m.code, false)'));
 check('宏面板的虚拟键盘允许修饰键', /allowModifiers\n/.test(ui));
 check('VirtualKeyboard 改为按 allowModifiers 决定是否过滤', ui.includes('allowModifiers = false') && ui.includes('if (!allowModifiers && value >= 0xE0 && value <= 0xE7) return;'));
 
 // ---- 2) 已有步骤可改键 ----
 check('有 replaceStepIdx 状态', ui.includes('const [replaceStepIdx, setReplaceStepIdx] = useState(null);'));
-check('改键时替换该步 keyCode', ui.includes('steps[replaceStepIdx] = { ...steps[replaceStepIdx], keyCode: code };'));
+check('改键时同时替换 keyCode 和动作', ui.includes('steps[replaceStepIdx] = { ...steps[replaceStepIdx], keyCode: code, action: newAction };'));
 check('延时步不参与改键', ui.includes('&& steps[replaceStepIdx].action !== MACRO_STEP.DELAY)'));
 check('步骤按键名可点击进入改键', ui.includes('setReplaceStepIdx(idx);') && ui.includes("title={macroRecording ? undefined : t('点击修改这个按键')}"));
 check('改键中面板提示', ui.includes("? t('改键中：点击下方按键，会把第 {n} 步换成这个键', { n: replaceStepIdx + 1 })"));
