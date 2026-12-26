@@ -655,6 +655,12 @@ const en = {
   '修改第 {n} 步的按键': 'Change the key of step {n}',
   '修饰键': 'Modifiers',
   '选好按键后会立即插入/替换并关闭窗口；要再加一个按键，再点工具栏的「插入按键」即可。': 'Once you pick a key it is inserted/replaced and this window closes; click “Insert key” on the toolbar to add another.',
+  '长按': 'Hold',
+  '动作类型': 'Action type',
+  '选择接下来点击的按键要生成/改成的动作': 'Choose the action (press / hold / release) applied to the key you click next',
+  '按下=按一下立刻松开；长按=按住不放；松开=释放已按住的键（和录制出来的动作一致）': 'Press = tap; Hold = press and keep it down; Release = release a held key (same as recording)',
+  '左/右分开：每个修饰键都可单独选「按住」或「松开」': 'Left/right separately: each modifier has its own Hold and Release buttons',
+  '选好按键后会立即插入/替换并关闭窗口（动作按上面所选）；要再加一个按键，再点工具栏的「插入按键」即可。': 'Once you pick a key it is inserted/replaced with the selected action and this window closes; click “Insert key” on the toolbar to add another.',
 };
 
 /**
