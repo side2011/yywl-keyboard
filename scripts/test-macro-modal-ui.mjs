@@ -28,7 +28,7 @@ check('弹窗内有修饰键一排按钮', np.includes('insertMacroModifier(m.co
 check('选按键后关闭弹窗并退出改键', np.includes('onSelect={(code) => { insertMacroKey(code); setInsertKeyOpen(false); setReplaceStepIdx(null); }}'));
 check('选修饰键后关闭弹窗并退出改键', np.includes('insertMacroModifier(m.code, true); setInsertKeyOpen(false); setReplaceStepIdx(null);') && np.includes('insertMacroModifier(m.code, false); setInsertKeyOpen(false); setReplaceStepIdx(null);'));
 check('Esc 可关闭弹窗', np.includes("if (e.key !== 'Escape') return;") && np.includes('}, [insertKeyOpen]);'));
-check('工具栏按钮打开弹窗（插入模式）', np.includes('onClick={() => { setReplaceStepIdx(null); setMacroPickerAction(MACRO_STEP.PRESS); setInsertKeyOpen(true); }}'));
+check('工具栏按钮打开弹窗（插入模式）', np.includes('onClick={() => { if (macroRecording) return; setReplaceStepIdx(null); setMacroPickerAction(MACRO_STEP.PRESS); setInsertKeyOpen(true); }}'));
 check('工具栏按钮高亮仅插入模式', np.includes('insertKeyOpen && replaceStepIdx === null'));
 
 // ---- 2.5) 键盘完整显示 + 修饰键放在上方 ----
