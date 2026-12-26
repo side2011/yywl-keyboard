@@ -33,6 +33,16 @@
     return parts.join('+');
   }
 
+  // 列表里显示的按键文本（支持多步 sequence / 自定义 keysText）
+  function displayKeys(it) {
+    if (!it) return '';
+    if (it.keysText) return it.keysText;
+    if (Array.isArray(it.sequence) && it.sequence.length) {
+      return it.sequence.map(function (s) { return formatKeys(s.modifier, s.keyCode); }).join(' → ');
+    }
+    return formatKeys(it.modifier, it.keyCode);
+  }
+
   function today() {
     var d = new Date();
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -43,7 +53,7 @@
     return items.map(function (it, i) {
       it = it && typeof it === 'object' ? it : {};
       var cat = String(it.category || '其它');
-      return {
+      var out = {
         id: String(it.id || ('hk-' + Date.now().toString(36) + '-' + i)),
         name: String(it.name || ''),
         nameEn: String(it.nameEn || ''),
@@ -51,8 +61,18 @@
         categoryEn: String(it.categoryEn || CAT_EN[cat] || ''),
         modifier: Number(it.modifier || 0) & 0xFF,
         keyCode: Number(it.keyCode || 0),
-        enabled: it.enabled !== false
+        enabled: it.enabled !== false,
+        platform: String(it.platform || 'windows'),
+        app: String(it.app || '通用'),
+        appEn: String(it.appEn || ''),
+        note: String(it.note || ''),
+        noteEn: String(it.noteEn || ''),
+        keywords: String(it.keywords || '')
       };
+      if (Array.isArray(it.sequence) && it.sequence.length) out.sequence = it.sequence;
+      if (it.keysText) out.keysText = String(it.keysText);
+      if (it.keysTextEn) out.keysTextEn = String(it.keysTextEn);
+      return out;
     });
   }
 
@@ -107,18 +127,28 @@
   function exportObject() {
     var items = state.items.map(function (it) {
       var cat = it.category || '其它';
-      return {
+      var o = {
         id: it.id,
         name: it.name,
         nameEn: it.nameEn,
+        platform: it.platform || 'windows',
+        app: it.app || '',
+        appEn: it.appEn || '',
         category: cat,
         categoryEn: it.categoryEn || CAT_EN[cat] || '',
         modifier: Number(it.modifier || 0),
         keyCode: Number(it.keyCode || 0),
+        note: it.note || '',
+        noteEn: it.noteEn || '',
         enabled: it.enabled !== false
       };
+      if (it.keywords) o.keywords = it.keywords;
+      if (Array.isArray(it.sequence) && it.sequence.length) o.sequence = it.sequence;
+      if (it.keysText) o.keysText = it.keysText;
+      if (it.keysTextEn) o.keysTextEn = it.keysTextEn;
+      return o;
     });
-    return { version: '1', updated: today(), items: items };
+    return { version: '2', updated: today(), items: items };
   }
 
   function validate(items) {
@@ -126,8 +156,9 @@
     items.forEach(function (it, i) {
       var label = '第 ' + (i + 1) + ' 行';
       if (!it.name && !it.nameEn) errs.push(label + '：名称（中文/英文）至少填一个');
+      var hasSeq = Array.isArray(it.sequence) && it.sequence.length > 0;
       var kc = Number(it.keyCode);
-      if (!Number.isFinite(kc) || kc <= 0 || kc > 0x73) errs.push(label + '：按键组合没有设置');
+      if (!hasSeq && (!Number.isFinite(kc) || kc <= 0 || kc > 0x73)) errs.push(label + '：按键组合没有设置');
       if (it.modifier < 0 || it.modifier > 0xFF) errs.push(label + '：修饰键位非法');
     });
     return errs;
@@ -137,7 +168,7 @@
     var q = state.q.trim().toLowerCase();
     if (!q) return state.items.map(function (it) { return it; });
     return state.items.filter(function (it) {
-      var h = [it.name, it.nameEn, it.category, it.categoryEn, formatKeys(it.modifier, it.keyCode)].join(' ').toLowerCase();
+      var h = [it.name, it.nameEn, it.category, it.categoryEn, it.app, it.appEn, it.note, it.noteEn, it.keywords, displayKeys(it)].join(' ').toLowerCase();
       return h.indexOf(q) >= 0;
     });
   }
@@ -150,32 +181,52 @@
   function render() {
     var tbody = $('tbody');
     tbody.innerHTML = '';
+    var PLATS = [['windows', 'Windows'], ['macos', 'macOS'], ['linux', 'Linux'], ['any', '通用']];
     visibleItems().forEach(function (it) {
       var idx = state.items.indexOf(it);
       var tr = document.createElement('tr');
+      var opts = PLATS.map(function (p) {
+        return '<option value="' + p[0] + '"' + ((it.platform || 'windows') === p[0] ? ' selected' : '') + '>' + p[1] + '</option>';
+      }).join('');
       tr.innerHTML =
         '<td><input type="checkbox" ' + (it.enabled !== false ? 'checked' : '') + ' title="启用后才会出现在搜索里"></td>' +
-        '<td><input type="text" value="" placeholder="名称"></td>' +
-        '<td><input type="text" value="" placeholder="English name"></td>' +
-        '<td><input type="text" value="" list="catList" placeholder="分类"></td>' +
-        '<td><div class="keys"><span class="k"></span><button class="small" title="按下组合键">🎯 捕获</button></div></td>' +
+        '<td><input type="text" class="f-name" value="" placeholder="名称"></td>' +
+        '<td><input type="text" class="f-nameEn" value="" placeholder="English name"></td>' +
+        '<td><select class="f-plat">' + opts + '</select></td>' +
+        '<td><input type="text" class="f-app" value="" placeholder="软件"></td>' +
+        '<td><input type="text" class="f-cat" value="" list="catList" placeholder="分类"></td>' +
+        '<td><div class="keys"><span class="k"></span><button class="small cap" title="按下组合键">🎯 捕获</button></div></td>' +
+        '<td><input type="text" class="f-note" value="" placeholder="备注"></td>' +
+        '<td><input type="text" class="f-noteEn" value="" placeholder="Note (EN)"></td>' +
         '<td><button class="small danger">删除</button></td>';
-      var inputs = tr.querySelectorAll('input[type="text"]');
-      inputs[0].value = it.name || '';
-      inputs[1].value = it.nameEn || '';
-      inputs[2].value = it.category || '';
-      tr.querySelector('.k').textContent = formatKeys(it.modifier, it.keyCode);
+      var nameIn = tr.querySelector('.f-name');
+      var nameEnIn = tr.querySelector('.f-nameEn');
+      var appIn = tr.querySelector('.f-app');
+      var catIn = tr.querySelector('.f-cat');
+      var noteIn = tr.querySelector('.f-note');
+      var noteEnIn = tr.querySelector('.f-noteEn');
+      nameIn.value = it.name || '';
+      nameEnIn.value = it.nameEn || '';
+      appIn.value = it.app || '';
+      catIn.value = it.category || '';
+      noteIn.value = it.note || '';
+      noteEnIn.value = it.noteEn || '';
+      tr.querySelector('.k').textContent = displayKeys(it);
+      tr.querySelector('.f-plat').addEventListener('change', function (e) { it.platform = e.target.value; saveDraft(true); });
       tr.querySelector('input[type="checkbox"]').addEventListener('change', function (e) {
         it.enabled = !!e.target.checked; saveDraft(true); updateStat();
       });
-      inputs[0].addEventListener('input', function (e) { it.name = e.target.value; saveDraft(true); });
-      inputs[1].addEventListener('input', function (e) { it.nameEn = e.target.value; saveDraft(true); });
-      inputs[2].addEventListener('input', function (e) {
+      nameIn.addEventListener('input', function (e) { it.name = e.target.value; saveDraft(true); });
+      nameEnIn.addEventListener('input', function (e) { it.nameEn = e.target.value; saveDraft(true); });
+      appIn.addEventListener('input', function (e) { it.app = e.target.value; saveDraft(true); });
+      catIn.addEventListener('input', function (e) {
         it.category = e.target.value;
         it.categoryEn = CAT_EN[e.target.value] || it.categoryEn || '';
         saveDraft(true);
       });
-      tr.querySelector('button.small:not(.danger)').addEventListener('click', function () { openCapture(idx); });
+      noteIn.addEventListener('input', function (e) { it.note = e.target.value; saveDraft(true); });
+      noteEnIn.addEventListener('input', function (e) { it.noteEn = e.target.value; saveDraft(true); });
+      tr.querySelector('button.cap').addEventListener('click', function () { openCapture(idx); });
       tr.querySelector('button.danger').addEventListener('click', function () {
         if (!confirm('删除「' + (it.name || it.nameEn || '未命名') + '」？')) return;
         state.items.splice(idx, 1);
@@ -257,6 +308,7 @@
     if (it) {
       it.modifier = v.modifier;
       it.keyCode = v.keyCode;
+      delete it.sequence; delete it.keysText; delete it.keysTextEn;
       saveDraft(true);
       render();
       toast('已设置：' + formatKeys(v.modifier, v.keyCode));
@@ -302,6 +354,7 @@
     if (it) {
       it.modifier = mod;
       it.keyCode = hid;
+      delete it.sequence; delete it.keysText; delete it.keysTextEn;
       saveDraft(true);
       render();
       toast('已设置：' + formatKeys(mod, hid));
