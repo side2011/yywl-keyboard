@@ -1,6 +1,6 @@
 // 回归：快捷键搜索（库/搜索/三个配置页接入）+ 后台管理页（hotkeys-admin）
 import { readFileSync } from 'node:fs';
-import { DEFAULT_HOTKEYS, formatKeys, searchHotkeys, isValidHotkey, shortcutToMacroSteps, MACRO_ACT } from '../src/services/hotkey-library.js';
+import { DEFAULT_HOTKEYS, formatKeys, searchHotkeys, isValidHotkey, shortcutToMacroSteps, MACRO_ACT, entryKeysText } from '../src/services/hotkey-library.js';
 import { KEYCODE_LABELS } from '../src/services/hid-constants.js';
 
 let pass = 0; let fail = 0;
@@ -10,7 +10,7 @@ const check = (name, ok, extra = '') => {
 };
 
 // ---- 1) 默认快捷键库 ----
-check('默认库 >= 40 条', DEFAULT_HOTKEYS.length >= 40, String(DEFAULT_HOTKEYS.length));
+check('默认库 >= 200 条（大数据库）', DEFAULT_HOTKEYS.length >= 200, String(DEFAULT_HOTKEYS.length));
 check('默认库每条都有效', DEFAULT_HOTKEYS.every(isValidHotkey));
 check('默认库 id 不重复', new Set(DEFAULT_HOTKEYS.map((h) => h.id)).size === DEFAULT_HOTKEYS.length);
 check('默认库 keyCode 都有标签', DEFAULT_HOTKEYS.every((h) => KEYCODE_LABELS[h.keyCode] !== undefined));
@@ -70,10 +70,10 @@ check('holdMs 上限 5000', stepsHold9999[1].delay === 5000, String(stepsHold999
 // ---- 5) 组件与三页面接入（短搜索已移进宏/多键合一）----
 const comp = readFileSync('src/components/ShortcutSearch.jsx', 'utf8');
 check('组件加载快捷键库', comp.includes('loadHotkeyLibrary()'));
-check('组件用 searchHotkeys 过滤', comp.includes('searchHotkeys(items, q, lang)'));
+check('组件用 searchHotkeys 过滤（带平台/软件选项）', comp.includes('searchHotkeys(items, q, lang, { platform, app })'));
 check('组件点击调用 onApply', comp.includes('onApply(it)'));
 check('组件支持键盘上下 + Enter 选择', comp.includes("e.key === 'Enter'") && comp.includes("e.key === 'ArrowDown'"));
-check('组件点击外部关闭', comp.includes("document.addEventListener('mousedown', onDown)"));
+check('组件为全屏遮罩弹窗，点遮罩或 Esc 关闭', comp.includes('fixed inset-0 z-[65]') && comp.includes("window.addEventListener('keydown', onEsc)"));
 check('组件提示已应用', comp.includes("已应用快捷键：{name}（{keys}）"));
 
 const np = readFileSync('src/components/NewProtoConfigurator.jsx', 'utf8');
@@ -81,13 +81,13 @@ check('新协议页引入组件', np.includes("import ShortcutSearch from './Sho
 check('新协议页引入 shortcutToMacroSteps', np.includes("import { shortcutToMacroSteps } from '../services/hotkey-library'"));
 check('新协议页键盘区不再有搜索（已移走）', !np.includes('ShortcutSearch onApply={(h) => updateConfig({ mode: KEY_MODE.KEYBOARD'));
 check('新协议页搜索浮层默认收起', np.includes('const [hotkeySearchOpen, setHotkeySearchOpen] = useState(false);'));
-check('新协议页工具栏有搜索开关按钮', np.includes("onClick={() => setHotkeySearchOpen((v) => !v)}") && np.includes("🔍 {t('快捷键搜索')}"));
-check('新协议页搜索为绝对定位浮层', np.includes('absolute left-0 right-0 top-full mt-2 z-30') && np.includes('applyShortcutToMacro(h); setHotkeySearchOpen(false);'));
+check('新协议页工具栏有搜索开关按钮', np.includes('if (macroRecording) return; setHotkeySearchOpen((v) => !v);') && np.includes("🔍 {t('快捷键搜索')}"));
+check('新协议页搜索改为打开大列表弹窗', np.includes('open={hotkeySearchOpen && !macroRecording}') && np.includes('onApply={(h) => { applyShortcutToMacro(h); setHotkeySearchOpen(false); }}'));
 check('新协议页常驻搜索块已移除（不再一进宏 Tab 就占一整块）', !np.includes("                {/* 快捷键搜索 → 生成真实按键过程的宏步骤"));
-check('新协议页浮层里仍有快捷键搜索组件', /hotkeySearchOpen && !macroRecording[\s\S]{0,900}<ShortcutSearch onApply=\{\(h\) => \{ applyShortcutToMacro\(h\); setHotkeySearchOpen\(false\); \}\}/.test(np));
+check('新协议页弹窗含 ShortcutSearch 且传入 holdMs', np.includes('open={hotkeySearchOpen && !macroRecording}') && np.includes('onApply={(h) => { applyShortcutToMacro(h); setHotkeySearchOpen(false); }}') && np.includes('holdMs={hotkeyHoldMs}') && np.includes('onHoldMsChange={setHotkeyHoldMs}'));
 check('新协议页 applyShortcutToMacro 生成宏步骤', np.includes('const applyShortcutToMacro = (h) => {') && np.includes('shortcutToMacroSteps(h, hotkeyHoldMs)'));
-check('新协议页持有时长输入（默认 80ms）', np.includes('useState(80); // 快捷键生成宏时：按住修饰键的时长(ms)，默认 80') && np.includes("t('按住修饰键的时长')"));
-check('新协议页示例文案为 80ms', np.includes("t('例如 80ms：按住 Ctrl → 等 80ms → 按下/松开 C → 松开 Ctrl')"));
+check('新协议页默认持有时长 80ms 并传给弹窗', np.includes('useState(80); // 快捷键生成宏时：按住修饰键的时长(ms)，默认 80') && np.includes('holdMs={hotkeyHoldMs}') && comp.includes("t('按住修饰键的时长')"));
+check('组件示例文案为 80ms', comp.includes("t('例如 80ms：按住 Ctrl → 等 80ms → 按下/松开 C → 松开 Ctrl')"));
 check('shortcutToMacroSteps 默认 holdMs=80', hk.includes('export function shortcutToMacroSteps(entry, holdMs = 80)'));
 {
   const def = shortcutToMacroSteps(copy);
@@ -98,8 +98,8 @@ check('新协议页应用后设为 MACRO 模式', np.includes('updateConfig({ mo
 const bt = readFileSync('src/components/BtConfigurator.jsx', 'utf8');
 check('蓝牙页引入组件', bt.includes("import ShortcutSearch from './ShortcutSearch'"));
 check('蓝牙页键盘区不再有搜索（已移走）', !bt.includes('ShortcutSearch onApply={(h) => updateConfig({ mode: MODE.KEY,'));
-check('蓝牙页多键合一 Tab 有搜索', /activeTab === MODE\.MULTI[\s\S]{0,900}<ShortcutSearch onApply=\{applyShortcutToMulti\}/.test(bt));
-check('蓝牙页 applyShortcutToMulti 按 mask+keyCode 追加', bt.includes('const applyShortcutToMulti = (h) => {') && bt.includes('list.push({ mask, keyCode: h.keyCode, delay: 50 });'));
+check('蓝牙页多键合一 Tab 有搜索按钮 + 弹窗', /activeTab === MODE\.MULTI[\s\S]{0,1500}setBtHotkeySearchOpen\(true\)/.test(bt) && bt.includes('open={btHotkeySearchOpen}') && bt.includes('applyShortcutToMulti(h); setBtHotkeySearchOpen(false);'));
+check('蓝牙页 applyShortcutToMulti 支持多步 sequence 并按 mask+keyCode 追加', bt.includes('const applyShortcutToMulti = (h) => {') && bt.includes('const combos = Array.isArray(h.sequence)') && bt.includes('list.push({ mask, keyCode: combo.keyCode, delay: 50 });'));
 check('蓝牙页说明多键合一无按住/松开步骤', bt.includes('蓝牙多键合一是整组触发'));
 
 const old = readFileSync('src/components/KeyboardConfigurator.jsx', 'utf8');
@@ -107,8 +107,32 @@ check('旧协议页不再有独立搜索卡片', !old.includes('ShortcutSearch o
 check('旧协议页不再引入搜索组件', !old.includes("import ShortcutSearch from './ShortcutSearch'"));
 const kcp = readFileSync('src/components/KeyConfigPanel.jsx', 'utf8');
 check('旧协议 KeyConfigPanel 引入搜索', kcp.includes("import ShortcutSearch from './ShortcutSearch'"));
-check('旧协议多键合一 Tab 有搜索', /currentMode === KEY_MODE\.MULTI[\s\S]{0,700}<ShortcutSearch onApply=\{applyShortcutToMulti\}/.test(kcp));
+check('旧协议多键合一 Tab 有搜索按钮 + 弹窗', /currentMode === KEY_MODE\.MULTI[\s\S]{0,1500}setHotkeySearchOpen\(true\)/.test(kcp) && kcp.includes('open={hotkeySearchOpen}') && kcp.includes('applyShortcutToMulti(h); setHotkeySearchOpen(false);'));
 check('旧协议 applyShortcutToMulti 用老协议编码 + 全局修饰', kcp.includes('toOldProtocolCode(h.keyCode, mask)') && kcp.includes('oldProtocolGlobalModifier(mask)') && kcp.includes('onChange({ ...config, ...patch })'));
+
+// ---- 5.5) 大数据库内容 ----
+check('快捷键库 >= 200 条', DEFAULT_HOTKEYS.length >= 200, String(DEFAULT_HOTKEYS.length));
+const plats = new Set(DEFAULT_HOTKEYS.map((h) => h.platform));
+check('包含 Windows / macOS / Linux 三个平台', plats.has('windows') && plats.has('macos') && plats.has('linux'), JSON.stringify([...plats]));
+check('每条都有平台/软件/备注字段', DEFAULT_HOTKEYS.every((h) => h.platform && h.app && typeof h.note === 'string' && typeof h.noteEn === 'string'));
+check('有平台的备注/软件字段（Apple 官方 + Office/Photoshop/VS Code 等）', DEFAULT_HOTKEYS.some((h) => h.appEn === 'Excel') && DEFAULT_HOTKEYS.some((h) => h.appEn === 'Photoshop') && DEFAULT_HOTKEYS.some((h) => h.appEn === 'VS Code') && DEFAULT_HOTKEYS.some((h) => h.appEn === 'Word') && DEFAULT_HOTKEYS.some((h) => h.appEn === 'PowerPoint'));
+check('搜「粘贴数值」命中 excel-paste-values', searchHotkeys(DEFAULT_HOTKEYS, '粘贴数值').some((h) => h.id === 'excel-paste-values'));
+check('搜「锁屏」命中 >=2 个平台', new Set(searchHotkeys(DEFAULT_HOTKEYS, '锁屏').map((h) => h.platform)).size >= 2);
+check('搜「退格」命中 backspace', searchHotkeys(DEFAULT_HOTKEYS, '退格').some((h) => h.id === 'backspace'));
+check('搜「全选」命中 select-all 与 mac-select-all', searchHotkeys(DEFAULT_HOTKEYS, '全选').some((h) => h.id === 'select-all') && searchHotkeys(DEFAULT_HOTKEYS, '全选').some((h) => h.id === 'mac-select-all'));
+check('搜「显示桌面」命中多个平台', searchHotkeys(DEFAULT_HOTKEYS, '显示桌面').some((h) => h.id === 'show-desktop') && searchHotkeys(DEFAULT_HOTKEYS, '显示桌面').some((h) => h.id === 'linux-show-desktop'));
+check('搜「Excel」命中 >=20 条', searchHotkeys(DEFAULT_HOTKEYS, 'Excel').length >= 20, String(searchHotkeys(DEFAULT_HOTKEYS, 'Excel').length));
+check('平台筛选 macOS 只返回 macOS 条目', (() => { const r = searchHotkeys(DEFAULT_HOTKEYS, '', 'zh', { platform: 'macos' }); return r.length >= 30 && r.every((h) => h.platform === 'macos'); })());
+check('软件筛选 Excel 只返回 Excel 条目', (() => { const r = searchHotkeys(DEFAULT_HOTKEYS, '', 'zh', { app: 'Excel' }); return r.length >= 20 && r.every((h) => (h.appEn || h.app) === 'Excel'); })());
+check('备注参与搜索（搜「屏幕截图」命中 Win+PrTSc）', searchHotkeys(DEFAULT_HOTKEYS, '屏幕截图').some((h) => h.id === 'screenshot-save'));
+const macCopy = DEFAULT_HOTKEYS.find((h) => h.id === 'mac-copy');
+check('macOS 的按键显示成 ⌘C', entryKeysText(macCopy, 'zh') === '⌘C', entryKeysText(macCopy, 'zh'));
+check('macOS ⇧⌘S 显示', entryKeysText(DEFAULT_HOTKEYS.find((h) => h.id === 'mac-save-as'), 'zh') === '⇧⌘S', entryKeysText(DEFAULT_HOTKEYS.find((h) => h.id === 'mac-save-as'), 'zh'));
+const pasteValues = DEFAULT_HOTKEYS.find((h) => h.id === 'excel-paste-values');
+check('Excel 粘贴数值为 3 步组合', Array.isArray(pasteValues.sequence) && pasteValues.sequence.length === 3);
+check('Excel 粘贴数值按键文本', entryKeysText(pasteValues, 'zh') === 'Ctrl+Alt+V → V → Enter', entryKeysText(pasteValues, 'zh'));
+const pvSteps = shortcutToMacroSteps(pasteValues, 80);
+check('多步快捷键展开为宏步骤（10 步、含 60ms 间隔）', pvSteps.length === 10 && pvSteps.some((s) => s.action === MACRO_ACT.DELAY && s.delay === 60) && pvSteps.filter((s) => s.action === MACRO_ACT.PRESS).length === 3, String(pvSteps.length));
 
 // ---- 6) 后台管理页 ----
 const adminHtml = readFileSync('public/hotkeys-admin.html', 'utf8');
