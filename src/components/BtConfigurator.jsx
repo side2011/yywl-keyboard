@@ -406,6 +406,7 @@ export default function BtConfigurator() {
   const [ledDirty, setLedDirty] = useState(false);
   const [btPassword, setBtPassword] = useState(''); // 一键密码输入
   const [btRecording, setBtRecording] = useState(false); // 多键合一录制中
+  const [btHotkeySearchOpen, setBtHotkeySearchOpen] = useState(false); // 快捷键搜索弹窗
   const [ledMode, setLedMode] = useState(0);
   const [ledColors, setLedColors] = useState(() => Array.from({ length: 16 }, () => ({ r: 255, g: 255, b: 255 })));
   const [capturing, setCapturing] = useState(false);
@@ -616,15 +617,24 @@ export default function BtConfigurator() {
   // 快捷键搜索 → 多键合一追加一组（mask = 修饰位，keyCode = 主键）
   const applyShortcutToMulti = (h) => {
     const list = [...currentMultiKeys()];
-    const mask = h.modifier || 0;
-    const need = 1 + [0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80].reduce((acc, b) => acc + ((mask & b) ? 1 : 0), 0);
-    if (multiSlotUsed(list) + need > 18) {
-      toast.error(t('槽位不够（需要 {n} 个，剩余 {left} 个）', { n: need, left: multiSlotLeft }), { id: 'bt-multi-full' });
+    const combos = Array.isArray(h.sequence) && h.sequence.length ? h.sequence : [{ modifier: h.modifier || 0, keyCode: h.keyCode }];
+    let added = 0;
+    for (const combo of combos) {
+      const mask = combo.modifier || 0;
+      const need = 1 + [0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80].reduce((acc, b) => acc + ((mask & b) ? 1 : 0), 0);
+      if (multiSlotUsed(list) + need > 18) break;
+      list.push({ mask, keyCode: combo.keyCode, delay: 50 });
+      added += 1;
+    }
+    if (!added) {
+      toast.error(t('槽位不够（需要 {n} 个，剩余 {left} 个）', { n: combos.length, left: multiSlotLeft }), { id: 'bt-multi-full' });
       return;
     }
-    list.push({ mask, keyCode: h.keyCode, delay: 50 });
     updateConfig({ mode: MODE.MULTI, multiKeys: list });
     setMultiIndex(list.length - 1);
+    if (added < combos.length) {
+      toast.error(t('槽位不够，只添加了 {added}/{total} 步', { added, total: combos.length }), { id: 'bt-multi-full' });
+    }
   };
 
   const addMultiKey = () => {
@@ -1660,11 +1670,19 @@ export default function BtConfigurator() {
             {activeTab === MODE.MULTI && (
               <div>
                 <div className="mb-4 p-4 bg-indigo-50/40 rounded-xl border border-indigo-200">
-                  <ShortcutSearch onApply={applyShortcutToMulti} />
+                  <button type="button" onClick={() => setBtHotkeySearchOpen(true)}
+                    className="px-4 py-2 text-sm font-semibold rounded-lg border border-indigo-300 text-indigo-600 bg-white hover:bg-indigo-50 transition-colors cursor-pointer">
+                    🔍 {t('快捷键搜索')}
+                  </button>
                   <div className="mt-2 text-[11px] text-gray-500 leading-relaxed">
                     {t('蓝牙多键合一是整组触发（修饰键与主键同时按下），没有单独"按住修饰键再松开"的步骤；需要逐键时长请用新协议（版本2.0）的宏。')}
                   </div>
                 </div>
+                <ShortcutSearch
+                  open={btHotkeySearchOpen}
+                  onClose={() => setBtHotkeySearchOpen(false)}
+                  onApply={(h) => { applyShortcutToMulti(h); setBtHotkeySearchOpen(false); }}
+                />
                 <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
                   <label className="text-base font-bold text-gray-700">
                     {t('多键合一（最多 18 个槽位，按顺序依次触发；每个键位和每个修饰键各占 1 个）')}
