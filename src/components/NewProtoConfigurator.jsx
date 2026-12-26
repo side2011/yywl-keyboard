@@ -1117,7 +1117,7 @@ export default function NewProtoConfigurator() {
   };
 
   // ---- 显示文本 ----
-  const keyCodeToLabel = (code) => KEYCODE_LABELS[code] || (code ? `0x${code.toString(16)}` : t('无'));
+  const keyCodeToLabel = (code) => (code ? t(KEYCODE_LABELS[code] || `0x${code.toString(16)}`) : t('无'));
 
   const getConfigDisplay = (cfg) => {
     if (!cfg || cfg.mode === 0) return t('未设置');
