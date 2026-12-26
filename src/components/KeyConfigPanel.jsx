@@ -260,6 +260,7 @@ export default function KeyConfigPanel({ config, onChange, multiKeyOnly, multiKe
   // 注意：这个 state 必须在下面那个 useEffect **之前**声明，
   // 否则 effect 的依赖数组在渲染时先被求值 → ReferenceError: Cannot access before initialization（整页白屏）
   const [multiRecording, setMultiRecording] = useState(false);
+  const [hotkeySearchOpen, setHotkeySearchOpen] = useState(false); // 快捷键搜索弹窗
 
   // ---- 多键合一录制：老协议结构 = 一个全局修饰位 + 一串单字节键码（无逐键延时）----
   useEffect(() => {
@@ -422,11 +423,19 @@ export default function KeyConfigPanel({ config, onChange, multiKeyOnly, multiKe
       {currentMode === KEY_MODE.MULTI && (
         <div>
           <div className="mb-4 p-4 bg-indigo-50/40 rounded-xl border border-indigo-200">
-            <ShortcutSearch onApply={applyShortcutToMulti} />
+            <button type="button" onClick={() => setHotkeySearchOpen(true)}
+              className="px-4 py-2 text-sm font-semibold rounded-lg border border-indigo-300 text-indigo-600 bg-white hover:bg-indigo-50 transition-colors cursor-pointer">
+              🔍 {t('快捷键搜索')}
+            </button>
             <div className="mt-2 text-[11px] text-gray-500 leading-relaxed">
               {t('旧协议多键合一是一个统一修饰位 + 按键序列，没有单独的按住/松开步骤；选中快捷键会把修饰键和主键一起写入。')}
             </div>
           </div>
+          <ShortcutSearch
+            open={hotkeySearchOpen}
+            onClose={() => setHotkeySearchOpen(false)}
+            onApply={(h) => { applyShortcutToMulti(h); setHotkeySearchOpen(false); }}
+          />
           <div className="mb-4">
             <label className="text-sm font-bold text-gray-700 mb-2.5 block">{t('修饰键 (可选)')}</label>
             <div className="flex flex-wrap gap-2">
