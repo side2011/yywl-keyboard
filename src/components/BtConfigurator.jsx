@@ -353,7 +353,7 @@ export default function BtConfigurator() {
     cached[currentLayer] = next;
     layerConfigsRef.current = cached;
     setSelectedKey(b);
-    const label = (i) => (i < keyCount ? 'K' + (i + 1) : '旋钮槽位' + (i - keyCount + 1));
+    const label = (i) => (i < keyCount ? 'K' + (i + 1) : t('旋钮槽位 {n}', { n: i - keyCount + 1 }));
     console.log('[BtKnob] 拖拽互换 ' + label(a) + ' ↔ ' + label(b));
     toast.success(t('已交换 {a} 与 {b} 的功能，记得点「保存到键盘」写入', { a: label(a), b: label(b) }));
   };
@@ -449,7 +449,7 @@ export default function BtConfigurator() {
     const rel = i - keyCount;
     const kn = Math.floor(rel / 3) + 1;
     const k = rel % 3;
-    return `旋钮${kn}${['左', '中', '右'][k]}`;
+    return t('旋钮 {n} {pos}', { n: kn, pos: t(['左', '中', '右'][k]) });
   };
 
   const currentConfig = keyConfigs[selectedKey] || createDefaultConfig();
@@ -458,7 +458,7 @@ export default function BtConfigurator() {
   const describeAction = (cfg) => {
     if (!cfg || cfg.mode === MODE.NONE) return t('未设置');
     if (cfg.mode === MODE.KEY) {
-      return (cfg.modifierMask ? t('组合键') + ' + ' : '') + (BT_KEYCODE_LABELS[cfg.keyCode] || ('0x' + Number(cfg.keyCode).toString(16)));
+      return (cfg.modifierMask ? t('组合键') + ' + ' : '') + (cfg.keyCode ? t(BT_KEYCODE_LABELS[cfg.keyCode] || ('0x' + Number(cfg.keyCode).toString(16))) : '');
     }
     if (cfg.mode === MODE.MEDIA) {
       const m = (BT_MEDIA_KEYS || []).find((x) => ((x.code?.[1] ?? x.code) & 0xFFFF) === ((cfg.mediaCode || 0) & 0xFFFF));
@@ -1132,7 +1132,7 @@ export default function BtConfigurator() {
   };
 
   // ---- 显示文本 ----
-  const keyCodeToLabel = (code) => BT_KEYCODE_LABELS[code] || (code ? `0x${code.toString(16)}` : t('无'));
+  const keyCodeToLabel = (code) => (code ? t(BT_KEYCODE_LABELS[code] || `0x${code.toString(16)}`) : t('无'));
 
   // 当前灯光颜色是否等于某预设色 (16 个灯珠全部相同且匹配时视为选中)
   const isColorSel = (rgb) => {
@@ -1153,12 +1153,12 @@ export default function BtConfigurator() {
       }
       case MODE.MEDIA: {
         const mk = BT_MEDIA_KEYS.find(m => m.code === cfg.mediaCode);
-        return t('多媒体: ') + (mk ? mk.label : `0x${(cfg.mediaCode || 0).toString(16)}`);
+        return t('多媒体: ') + (mk ? t(mk.label) : `0x${(cfg.mediaCode || 0).toString(16)}`);
       }
       case MODE.MOUSE: {
         const ma = BT_MOUSE_ACTIONS.find(a =>
           a.behavior === (cfg.mouse?.behavior || 0x01) && a.mod === cfg.mouse?.mod && a.btn === cfg.mouse?.btn && a.wheel === cfg.mouse?.wheel);
-        return t('鼠标: ') + (ma ? ma.label : t('未知'));
+        return t('鼠标: ') + (ma ? t(ma.label) : t('未知'));
       }
       case MODE.MULTI: {
         const list = Array.isArray(cfg.multiKeys) ? cfg.multiKeys : [];
@@ -1167,7 +1167,7 @@ export default function BtConfigurator() {
           const mods = BT_MOD_TOKENS.filter((m) => (mk.mask || 0) & m.bit).map((m) => t(m.label)).join('+');
           return (mods ? mods + '+' : '') + (mk.keyCode ? keyCodeToLabel(mk.keyCode) : '?');
         }).join(' → ');
-        return t('多键: ') + text + (list.length > 3 ? ` …(共${list.length})` : '');
+        return t('多键: ') + text + (list.length > 3 ? ' ' + t('…(共 {n})', { n: list.length }) : '');
       }
       case MODE.DELAY:
         return t('延时: ') + (cfg.delay || 0) + 'ms';
@@ -1894,7 +1894,7 @@ export default function BtConfigurator() {
                           isSel ? 'bg-indigo-50 border-indigo-500 text-indigo-700' : 'bg-white border-gray-200 text-gray-600 hover:border-indigo-300'
                         }`}>
                         <MediaIcon name={MEDIA_ICON_BY_LABEL[mk.label]} />
-                        <span className="text-xs leading-tight text-center">{mk.label}</span>
+                        <span className="text-xs leading-tight text-center">{t(mk.label)}</span>
                       </button>
                     );
                   })}
@@ -1923,7 +1923,7 @@ export default function BtConfigurator() {
                         className={`p-3 rounded-xl border-2 text-sm font-medium transition-all cursor-pointer text-center ${
                           isSel ? 'border-indigo-500 bg-indigo-50 text-indigo-700 shadow-sm' : 'border-gray-200 bg-white text-gray-600 hover:border-indigo-300'
                         }`}>
-                        {ma.label}
+                        {t(ma.label)}
                       </button>
                     );
                   })}
@@ -2034,7 +2034,7 @@ export default function BtConfigurator() {
                       className={`px-4 py-2 text-sm font-semibold rounded-lg transition-colors cursor-pointer ${
                         ledMode === i ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                       }`}>
-                      {m}
+                      {t(m)}
                     </button>
                   ))}
                 </div>
@@ -2045,7 +2045,7 @@ export default function BtConfigurator() {
                     const isSel = isColorSel(c.rgb);
                     return (
                       <button key={i} onClick={() => { setLedColors(prev => prev.map(() => ({ r: c.rgb[0], g: c.rgb[1], b: c.rgb[2] }))); setLedDirty(true); }}
-                        title={c.label}
+                        title={t(c.label)}
                         className={`relative w-11 h-11 rounded-xl border-2 cursor-pointer transition-all hover:scale-105 ${
                           isSel ? 'border-indigo-600 ring-2 ring-indigo-300 scale-105' : 'border-gray-200'
                         }`}
