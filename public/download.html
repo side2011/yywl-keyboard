@@ -49,6 +49,19 @@
   .footer a { color: #6366f1; text-decoration: none; }
   .back-link { display: inline-flex; align-items: center; gap: 6px; color: #fff; text-decoration: none; font-size: 0.92rem; opacity: .9; margin-bottom: 18px; }
   .back-link:hover { opacity: 1; }
+  /* 语言切换：醒目大按钮，固定右上角，滚动时也一直可见 */
+  .lang-toggle {
+    position: fixed; top: 14px; right: 14px; z-index: 200;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-width: 128px; padding: 12px 22px;
+    font-size: 1.05rem; font-weight: 800; line-height: 1.1;
+    color: #3730a3; background: #ffffff; border: 2px solid #c7d2fe; border-radius: 999px;
+    box-shadow: 0 8px 22px rgba(49, 46, 129, .28); cursor: pointer;
+    transition: transform .15s ease, background .15s ease, box-shadow .15s ease;
+  }
+  .lang-toggle:hover { background: #eef2ff; transform: translateY(-1px); box-shadow: 0 10px 26px rgba(49, 46, 129, .32); }
+  .lang-toggle:active { transform: scale(.97); }
+  @media (max-width: 560px) { .lang-toggle { top: 10px; right: 10px; min-width: 100px; padding: 9px 14px; font-size: .95rem; } }
 </style>
 </head>
 <body>
@@ -61,7 +74,7 @@
     <span class="badge">Windows · macOS · Linux</span>
     <span class="badge" id="verBadge">版本读取中…</span>
   </div>
-  <div><a href="#" id="langToggle" style="color:#fff;font-size:.82rem;opacity:.85">English</a></div>
+  <button type="button" id="langToggle" class="lang-toggle" aria-label="Switch language / 切换语言" title="切换语言 / Switch language">🌐 English</button>
 </div>
 
 <div class="container">
@@ -537,7 +550,15 @@
 
   "• 终端执行：": "• Or run in Terminal: "
   ,"海外用户如遇下载慢，可点每个安装包旁的 GitHub 链接：": "Overseas download slow? Use the GitHub link next to each package: ",
-  "检测到你在海外：已隐藏本站下载按钮，请使用 GitHub Releases 下载（全球 CDN，不占本站流量）：": "Overseas visitor detected: local download buttons are hidden. Please download from GitHub Releases (global CDN, no extra traffic on our site): "
+  "检测到你在海外：已隐藏本站下载按钮，请使用 GitHub Releases 下载（全球 CDN，不占本站流量）：": "Overseas visitor detected: local download buttons are hidden. Please download from GitHub Releases (global CDN, no extra traffic on our site): ",
+  "国产系统 · x86_64（deb 一键安装）": "Domestic OS · x86_64 (deb one-click install)",
+  "国产系统 · ARM64（deb 一键安装）": "Domestic OS · ARM64 (deb one-click install)",
+  "国产系统 · x86_64（便携版）": "Domestic OS · x86_64 (portable)",
+  "国产系统 · x86_64（deb — 一键安装）": "Domestic OS · x86_64 (deb — one-click install)",
+  "国产系统 · ARM64（deb — 一键安装）": "Domestic OS · ARM64 (deb — one-click install)",
+  "右键 → 打开": "Right-click → Open",
+  "双击安装，权限自动配好": "Double-click to install; permissions configured automatically",
+  "国产系统 · ARM64（飞腾 / 鲲鹏）": "Domestic OS · ARM64 (Phytium / Kunpeng)"
 };
   var lang = 'zh';
   try {
@@ -584,7 +605,7 @@
   function setupToggle() {
     var el = document.getElementById('langToggle');
     if (!el) return;
-    el.textContent = lang === 'en' ? '中文' : 'English';
+    el.textContent = '🌐 ' + (lang === 'en' ? '中文' : 'English');
     el.addEventListener('click', function (ev) {
       ev.preventDefault();
       var next = lang === 'en' ? 'zh' : 'en';
