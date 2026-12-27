@@ -54,5 +54,8 @@ jobs:
               --title "$TAG" \
               --notes "Official desktop installers ($TAG). Hosted on GitHub Releases CDN — direct downloads for Windows / macOS / Linux."
           fi
-          gh release view "$TAG" --repo "${{ github.repository }}" --json url,isLatest,assets \
-            --jq '{url, isLatest, assets: [.assets[] | {name, size}]}'
+          gh release view "$TAG" --repo "${{ github.repository }}" --json url,assets \
+            --jq '{url, assets: [.assets[] | {name, size}]}'
+          LATEST=$(gh api "repos/${{ github.repository }}/releases/latest" --jq .tag_name)
+          echo "latest release: $LATEST"
+          test "$LATEST" = "$TAG"
