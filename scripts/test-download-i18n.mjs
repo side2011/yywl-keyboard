@@ -101,5 +101,11 @@ check('pkgCard 海外分支只给 GitHub 下载（无 fileUrl）', (() => { cons
 check('国产系统列表海外分支只给 GitHub 下载', (() => { const m = html.slice(html.indexOf('国产系统专用包（单独一栏展示）')); return m.includes('? (overseas') && m.includes('githubUrl(p)'); })());
 check('推荐按钮海外改 GitHub 并移除 download 属性 / 加 target=_blank', html.includes("$('recBtn').href = githubUrl(rec);") && html.includes("$('recBtn').removeAttribute('download');") && html.includes("$('recBtn').setAttribute('target', '_blank');"));
 check('海外提示文案有英文译文', html.includes('"检测到你在海外：已隐藏本站下载按钮，请使用 GitHub Releases 下载（全球 CDN，不占本站流量）："'));
+// ---- 2026-12-27: 英文页补齐 manifest 文案 + 大号语言切换 ----
+for (const s of ['国产系统 · x86_64（deb 一键安装）','国产系统 · ARM64（deb 一键安装）','国产系统 · x86_64（便携版）','右键 → 打开','双击安装，权限自动配好','国产系统 · x86_64（deb — 一键安装）','国产系统 · ARM64（deb — 一键安装）']) check('manifest 文案有译文: ' + s.slice(0, 20), s in EN, s);
+check('大号语言切换按钮：class=lang-toggle', /<button[^>]*id="langToggle"[^>]*class="lang-toggle"/.test(html) || /<button[^>]*class="lang-toggle"[^>]*id="langToggle"/.test(html));
+check('语言切换按钮固定在右上角、字号放大', html.includes('.lang-toggle {') && html.includes('position: fixed; top: 14px; right: 14px; z-index: 200;') && html.includes('font-size: 1.05rem') && html.includes('min-width: 128px') && html.includes('padding: 12px 22px'));
+check('旧的 hero 小号文字链接已移除', !html.includes('id="langToggle" style="color:#fff;font-size:.82rem;opacity:.85"'));
+check('切换按钮文案带地球图标（🌐）', html.includes("el.textContent = '🌐 ' + (lang === 'en' ? '中文' : 'English');"));
 console.log(`\n结果: ${pass} 通过 / ${fail} 失败`);
 process.exit(fail ? 1 : 0);
