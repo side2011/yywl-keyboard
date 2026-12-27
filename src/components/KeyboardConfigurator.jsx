@@ -5,6 +5,7 @@ import { isDesktopApp } from '../services/env';
 import { useNavigate } from 'react-router-dom';
 import { useDevice } from '../context/DeviceContext.jsx';
 import { useLang } from '../context/LanguageContext.jsx';
+import LangToggle from './LangToggle';
 import { DEVICE_MODELS, MODEL_NAMES, KEYCODE_LABELS, KEY_MODE, KEY_MODE_LABELS, getRgbModesForModel, getRgbModes2ForModel } from '../services/hid-constants';
 import { readConfig, saveAllToDevice, parseReport, configToDisplay } from '../services/hid-service';
 import { allCfgEmpty } from '../services/config-empty.js';
@@ -426,10 +427,7 @@ const KeyboardConfigurator = () => {
             className="px-3 py-1 text-sm font-semibold border-2 border-emerald-200 rounded-lg text-emerald-600 hover:border-emerald-400 hover:text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer bg-white">
             {lang === 'en' ? '🎯 Key Test' : '🎯 按键测试'}
           </button>
-          <button onClick={toggleLang}
-            className="px-3 py-1 text-sm font-semibold border-2 border-gray-300 rounded-lg text-gray-600 hover:border-indigo-400 hover:text-indigo-600 transition-colors cursor-pointer bg-white">
-            {lang === 'zh' ? 'English' : '中文'}
-          </button>
+          <LangToggle />
         </div>
       </div>
 
