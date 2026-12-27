@@ -3,6 +3,7 @@
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLang } from '../context/LanguageContext';
+import LangToggle from './LangToggle';
 
 const DOWNLOAD_WIN = 'https://lqkj.net.cn/download/Windows.zip';
 const DOWNLOAD_MAC = 'https://lqkj.net.cn/download/LQ_KEYBOARD.dmg';
@@ -36,17 +37,7 @@ function MicGuidePage() {
           </svg>
           {t('返回首页')}
         </button>
-        <button
-          onClick={() => {
-            const next = isZh ? 'en' : 'zh';
-            // 复用全局语言切换
-            localStorage.setItem('yywl-lang', next);
-            window.location.reload();
-          }}
-          className="text-sm font-medium text-indigo-600 hover:text-indigo-800 transition-colors cursor-pointer"
-        >
-          {isZh ? 'English' : '中文'}
-        </button>
+        <LangToggle />
       </div>
 
       <div className="max-w-3xl mx-auto px-4 pb-12">
