@@ -1,0 +1,58 @@
+name: Publish Release from Artifacts
+
+# 手动触发：把某次 Build Desktop run 的 8 个安装包（Actions artifacts）
+# 直接发布到 GitHub Releases（全球免费 CDN，不花 ESA 流量）。
+# 用法：Actions → Publish Release from Artifacts → Run workflow
+#   run_id: Build Desktop 成功那一次的 run id（例如 51950341792）
+#   tag:    Release 标签（例如 v1.4.59）
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Build Desktop run id (e.g. 51950341792)'
+        required: true
+      tag:
+        description: 'Release tag (e.g. v1.4.59)'
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 下载构建产物（3 个 artifact，共 8 个安装包）
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          set -e
+          mkdir -p artifacts release-assets
+          gh run download "$RUN_ID" --repo "${{ github.repository }}" --dir artifacts
+          echo "--- artifact files ---"
+          find artifacts -type f -printf '%10s  %p\n' | sort -n
+          find artifacts -type f -name 'yywlkey-config-*' -exec cp -t release-assets {} +
+          echo "--- release assets ---"
+          ls -lh release-assets
+          COUNT=$(ls release-assets | wc -l)
+          echo "asset count: $COUNT"
+          test "$COUNT" -ge 8
+
+      - name: 创建 / 更新 GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -e
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --repo "${{ github.repository }}" --clobber
+          else
+            gh release create "$TAG" release-assets/* --repo "${{ github.repository }}" \
+              --title "$TAG" \
+              --notes "Official desktop installers ($TAG). Hosted on GitHub Releases CDN — direct downloads for Windows / macOS / Linux."
+          fi
+          gh release view "$TAG" --repo "${{ github.repository }}" --json url,isLatest,assets \
+            --jq '{url, isLatest, assets: [.assets[] | {name, size}]}'
