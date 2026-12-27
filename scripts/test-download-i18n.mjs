@@ -90,5 +90,9 @@ check('中文：下载 原样返回', T('下载', 'zh') === '下载');
 check('词典没有的键回退中文', T('不存在的键', 'en') === '不存在的键');
 check('英文：Windows label', T('Windows 10 / 11（64 位）', 'en') === 'Windows 10 / 11 (64-bit)');
 
+check('下载页有 githubUrl(pkg)（releases/latest/download/<file>）', html.includes("https://github.com/side2011/yywl-keyboard/releases/latest/download/' + encodeURIComponent(pkg.file)"));
+check('每个安装包卡片都带 GitHub 链接', (html.match(/'<a class="mini" href="' \+ githubUrl\((?:pkg|p)\)/g) || []).length >= 2);
+check('推荐区有 GitHub 提示 (#ghHint)', html.includes('id="ghHint"') && html.includes('海外用户如遇下载慢，可点每个安装包旁的 GitHub 链接：'));
+check('GitHub 提示有英文译文', html.includes('"海外用户如遇下载慢，可点每个安装包旁的 GitHub 链接：": "Overseas download slow? Use the GitHub link next to each package: "'));
 console.log(`\n结果: ${pass} 通过 / ${fail} 失败`);
 process.exit(fail ? 1 : 0);
