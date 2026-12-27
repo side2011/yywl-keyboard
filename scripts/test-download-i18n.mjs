@@ -94,5 +94,12 @@ check('下载页有 githubUrl(pkg)（releases/latest/download/<file>）', html.i
 check('每个安装包卡片都带 GitHub 链接', (html.match(/'<a class="mini" href="' \+ githubUrl\((?:pkg|p)\)/g) || []).length >= 2);
 check('推荐区有 GitHub 提示 (#ghHint)', html.includes('id="ghHint"') && html.includes('海外用户如遇下载慢，可点每个安装包旁的 GitHub 链接：'));
 check('GitHub 提示有英文译文', html.includes('"海外用户如遇下载慢，可点每个安装包旁的 GitHub 链接：": "Overseas download slow? Use the GitHub link next to each package: "'));
+// ---- 海外用户隐藏本站下载 ----
+check('detectOverseas 使用 api.country.is / ipwho.is，失败时区兜底', html.includes('api.country.is') && html.includes('ipwho.is') && html.includes('async function detectOverseas()'));
+check('boot 并行检测海外（Promise.all）', html.includes('Promise.all([loadManifest(), detect(), detectOverseas()])'));
+check('pkgCard 海外分支只给 GitHub 下载（无 fileUrl）', (() => { const m = html.slice(html.indexOf('function pkgCard'), html.indexOf('async function boot')); return m.includes('? (overseas') && m.includes("githubUrl(pkg) + '\" target=\"_blank\"") && m.includes('fileUrl(pkg)'); })());
+check('国产系统列表海外分支只给 GitHub 下载', (() => { const m = html.slice(html.indexOf('国产系统专用包（单独一栏展示）')); return m.includes('? (overseas') && m.includes('githubUrl(p)'); })());
+check('推荐按钮海外改 GitHub 并移除 download 属性 / 加 target=_blank', html.includes("$('recBtn').href = githubUrl(rec);") && html.includes("$('recBtn').removeAttribute('download');") && html.includes("$('recBtn').setAttribute('target', '_blank');"));
+check('海外提示文案有英文译文', html.includes('"检测到你在海外：已隐藏本站下载按钮，请使用 GitHub Releases 下载（全球 CDN，不占本站流量）："'));
 console.log(`\n结果: ${pass} 通过 / ${fail} 失败`);
 process.exit(fail ? 1 : 0);
