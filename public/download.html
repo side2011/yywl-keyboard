@@ -73,6 +73,7 @@
     <div class="meta" id="recMeta">请稍候…</div>
     <a class="dl" id="recBtn" href="#">⬇ 下载</a>
     <div class="foot-note" id="recNote"></div>
+    <div class="foot-note" id="ghHint"></div>
   </div>
 
   <!-- 全部平台 -->
@@ -535,6 +536,7 @@
   "• 打开「系统设置 → 隐私与安全性」，拉到底部，点「仍要打开」，输入开机密码": "• System Settings → Privacy & Security, scroll to the bottom, click “Open Anyway”, enter your password",
 
   "• 终端执行：": "• Or run in Terminal: "
+  ,"海外用户如遇下载慢，可点每个安装包旁的 GitHub 链接：": "Overseas download slow? Use the GitHub link next to each package: "
 };
   var lang = 'zh';
   try {
@@ -620,6 +622,9 @@
   function mb(n) { return n ? (n / 1048576).toFixed(1) + ' MB' : ''; }
 
   function fileUrl(pkg) { return 'download/' + pkg.file; }
+  // GitHub Releases 备用下载（海外走 GitHub 的全球 CDN，不占 ESA 流量）
+  function githubUrl(pkg) { return 'https://github.com/side2011/yywl-keyboard/releases/latest/download/' + encodeURIComponent(pkg.file); }
+  function githubReleaseUrl() { return 'https://github.com/side2011/yywl-keyboard/releases/latest'; }
 
   async function loadManifest() {
     try {
@@ -696,7 +701,10 @@
       '<div class="sub">' + (pkg.arch === 'arm64' ? 'ARM64' : 'x64') + ' · ' + size + '</div>' +
       '<div class="row">' +
         (pkg.available
-          ? '<a class="mini" href="' + fileUrl(pkg) + '" download>' + T('下载') + '</a>'
+          ? '<span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">' +
+              '<a class="mini" href="' + fileUrl(pkg) + '" download>' + T('下载') + '</a>' +
+              '<a class="mini" href="' + githubUrl(pkg) + '" target="_blank" rel="noopener" title="GitHub Releases (overseas CDN)">GitHub</a>' +
+            '</span>'
           : '<span class="mini off">' + T('尚未发布') + '</span>') +
       '</div>';
     return el;
@@ -706,6 +714,8 @@
     var mf = await loadManifest();
     var det = await detect();
 
+    var ghHint = $('ghHint');
+    if (ghHint) ghHint.innerHTML = T('海外用户如遇下载慢，可点每个安装包旁的 GitHub 链接：') + ' <a href="' + githubReleaseUrl() + '" target="_blank" rel="noopener" style="color:#4f46e5;font-weight:600">GitHub Releases</a>';
     $('verBadge').textContent = T('版本') + ' ' + mf.version + (mf.webBuildId ? ' · ' + T('构建') + ' ' + mf.webBuildId : '') + (mf.updated ? ' · ' + mf.updated : '');
 
     // 国产系统: 高亮下方说明卡片, 并在推荐区标注品牌
@@ -772,7 +782,10 @@
           '<div class="sub">' + (p.arch === 'arm64' ? 'ARM64' : 'x86_64') + ' · ' + size + '</div>' +
           '<div class="row">' +
             (p.available
-              ? '<a class="mini" href="' + fileUrl(p) + '" download>' + T('下载') + '</a>'
+              ? '<span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">' +
+                  '<a class="mini" href="' + fileUrl(p) + '" download>' + T('下载') + '</a>' +
+                  '<a class="mini" href="' + githubUrl(p) + '" target="_blank" rel="noopener" title="GitHub Releases (overseas CDN)">GitHub</a>' +
+                '</span>'
               : '<span class="mini off">' + T('尚未发布') + '</span>') +
           '</div>';
         wrap.appendChild(el);
