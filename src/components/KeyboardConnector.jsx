@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDevice } from '../context/DeviceContext.jsx';
 import { useLang } from '../context/LanguageContext.jsx';
+import LangToggle from './LangToggle';
 import CableHint from './CableHint';
 import { DEVICE_FILTERS, MODEL_NAMES, isBluetoothModel, BT_PIDS, VID, isAc632nDevice, isBtModelByHid } from '../services/hid-constants';
 import { isNewProtocolDevice, NEW_DEVICE_FILTERS } from '../services/new-protocol';
@@ -619,6 +620,7 @@ function KeyboardConnector() {
 
   return (
     <div className="min-h-screen flex items-center justify-center p-6">
+      <LangToggle fixed />
       {/* 方案A：设备选择框打开时盖一层遮罩，别让客户以为"程序在自己连" */}
       {awaitingPick && (
         <div className="yy-pick-mask" role="alertdialog" aria-live="assertive"
@@ -897,13 +899,6 @@ function KeyboardConnector() {
             <ForceUpdateButton />
           </div>
           <p className="text-xs text-gray-400">{t('支持 Chrome / Edge 111 及以上，或使用桌面版')}</p>
-        </div>
-        {/* Language toggle */}
-        <div className="text-center mt-3">
-          <button onClick={toggleLang}
-            className="px-4 py-1.5 text-sm font-semibold border-2 border-gray-300 rounded-lg text-gray-600 hover:border-indigo-400 hover:text-indigo-600 transition-colors cursor-pointer bg-white">
-            {lang === 'zh' ? 'English' : '中文'}
-          </button>
         </div>
       </div>
 
