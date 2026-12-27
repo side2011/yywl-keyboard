@@ -264,3 +264,11 @@ select:focus, input:focus {
 @media (max-width: 1005px) { .macro-picker-keys { zoom: 0.62; } }
 @media (max-width: 899px)  { .macro-picker-keys { zoom: 0.50; } }
 @media (min-width: 1420px) { .macro-picker-keys { zoom: 1; } }
+
+
+/* ---- 语言切换大按钮（配置页 / 连接页，与下载页 .lang-toggle 同款） ---- */
+.lang-toggle-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 128px; padding: 12px 22px; font-size: 1.05rem; font-weight: 800; line-height: 1.1; color: #3730a3; background: #ffffff; border: 2px solid #c7d2fe; border-radius: 999px; box-shadow: 0 8px 22px rgba(49, 46, 129, .22); cursor: pointer; white-space: nowrap; transition: transform .15s ease, background .15s ease, box-shadow .15s ease; }
+.lang-toggle-btn:hover { background: #eef2ff; transform: translateY(-1px); }
+.lang-toggle-btn:active { transform: scale(.97); }
+.lang-toggle-btn.lang-toggle-fixed { position: fixed; top: 14px; right: 14px; z-index: 50; }
+@media (max-width: 640px) { .lang-toggle-btn { min-width: 100px; padding: 9px 14px; font-size: .95rem; } .lang-toggle-btn.lang-toggle-fixed { top: 10px; right: 10px; } }
