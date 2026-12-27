@@ -536,7 +536,8 @@
   "• 打开「系统设置 → 隐私与安全性」，拉到底部，点「仍要打开」，输入开机密码": "• System Settings → Privacy & Security, scroll to the bottom, click “Open Anyway”, enter your password",
 
   "• 终端执行：": "• Or run in Terminal: "
-  ,"海外用户如遇下载慢，可点每个安装包旁的 GitHub 链接：": "Overseas download slow? Use the GitHub link next to each package: "
+  ,"海外用户如遇下载慢，可点每个安装包旁的 GitHub 链接：": "Overseas download slow? Use the GitHub link next to each package: ",
+  "检测到你在海外：已隐藏本站下载按钮，请使用 GitHub Releases 下载（全球 CDN，不占本站流量）：": "Overseas visitor detected: local download buttons are hidden. Please download from GitHub Releases (global CDN, no extra traffic on our site): "
 };
   var lang = 'zh';
   try {
@@ -626,6 +627,41 @@
   function githubUrl(pkg) { return 'https://github.com/side2011/yywl-keyboard/releases/latest/download/' + encodeURIComponent(pkg.file); }
   function githubReleaseUrl() { return 'https://github.com/side2011/yywl-keyboard/releases/latest'; }
 
+  // ---- 海外用户判断：IP 国家（api.country.is → ipwho.is），失败才用浏览器时区兜底 ----
+  // 海外用户：隐藏本站下载按钮（不占 ESA 流量），只给 GitHub Releases 下载；
+  // 国内用户：保持原样（本站下载 + 可选 GitHub）。
+  var overseas = false;
+  function fetchCountryCode(url, field) {
+    return new Promise(function (resolve) {
+      var done = false;
+      var finish = function (v) { if (!done) { done = true; resolve(v); } };
+      var timer = setTimeout(function () { finish(null); }, 1800);
+      try {
+        fetch(url, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+          clearTimeout(timer);
+          finish(j && j[field] ? String(j[field]).toUpperCase() : null);
+        }).catch(function () { clearTimeout(timer); finish(null); });
+      } catch (e) { clearTimeout(timer); finish(null); }
+    });
+  }
+  async function detectOverseas() {
+    var got = await Promise.all([
+      fetchCountryCode('https://api.country.is/', 'country'),
+      fetchCountryCode('https://ipwho.is/', 'country_code')
+    ]);
+    for (var i = 0; i < got.length; i++) {
+      if (got[i]) return got[i] !== 'CN';
+    }
+    // 两个接口都没返回（离线/被拦截）时兜底：中国时区按国内，其它按海外
+    try {
+      var tz = (Intl.DateTimeFormat().resolvedOptions().timeZone) || '';
+      var cnZones = ['Asia/Shanghai', 'Asia/Chongqing', 'Asia/Harbin', 'Asia/Urumqi', 'Asia/Kashgar'];
+      if (cnZones.indexOf(tz) >= 0) return false;
+      var lang = (navigator.language || '').toLowerCase();
+      return lang.indexOf('zh-cn') !== 0;
+    } catch (e) { return false; }
+  }
+
   async function loadManifest() {
     try {
       var r = await fetch('download/manifest.json?t=' + Date.now(), { cache: 'no-store' });
@@ -701,21 +737,30 @@
       '<div class="sub">' + (pkg.arch === 'arm64' ? 'ARM64' : 'x64') + ' · ' + size + '</div>' +
       '<div class="row">' +
         (pkg.available
-          ? '<span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">' +
-              '<a class="mini" href="' + fileUrl(pkg) + '" download>' + T('下载') + '</a>' +
-              '<a class="mini" href="' + githubUrl(pkg) + '" target="_blank" rel="noopener" title="GitHub Releases (overseas CDN)">GitHub</a>' +
-            '</span>'
+          ? (overseas
+              ? '<a class="mini gh" href="' + githubUrl(pkg) + '" target="_blank" rel="noopener" title="GitHub Releases (overseas CDN)">GitHub ' + T('下载') + '</a>'
+              : '<span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">' +
+                  '<a class="mini" href="' + fileUrl(pkg) + '" download>' + T('下载') + '</a>' +
+                  '<a class="mini" href="' + githubUrl(pkg) + '" target="_blank" rel="noopener" title="GitHub Releases (overseas CDN)">GitHub</a>' +
+                '</span>')
           : '<span class="mini off">' + T('尚未发布') + '</span>') +
       '</div>';
     return el;
   }
 
   async function boot() {
-    var mf = await loadManifest();
-    var det = await detect();
+    var bootRes = await Promise.all([loadManifest(), detect(), detectOverseas()]);
+    var mf = bootRes[0];
+    var det = bootRes[1];
+    overseas = bootRes[2];
 
     var ghHint = $('ghHint');
-    if (ghHint) ghHint.innerHTML = T('海外用户如遇下载慢，可点每个安装包旁的 GitHub 链接：') + ' <a href="' + githubReleaseUrl() + '" target="_blank" rel="noopener" style="color:#4f46e5;font-weight:600">GitHub Releases</a>';
+    if (ghHint) {
+      var gLink = ' <a href="' + githubReleaseUrl() + '" target="_blank" rel="noopener" style="color:#4f46e5;font-weight:600">GitHub Releases</a>';
+      ghHint.innerHTML = overseas
+        ? T('检测到你在海外：已隐藏本站下载按钮，请使用 GitHub Releases 下载（全球 CDN，不占本站流量）：') + gLink
+        : T('海外用户如遇下载慢，可点每个安装包旁的 GitHub 链接：') + gLink;
+    }
     $('verBadge').textContent = T('版本') + ' ' + mf.version + (mf.webBuildId ? ' · ' + T('构建') + ' ' + mf.webBuildId : '') + (mf.updated ? ' · ' + mf.updated : '');
 
     // 国产系统: 高亮下方说明卡片, 并在推荐区标注品牌
@@ -752,9 +797,19 @@
         (rec.note ? ' · ' + T(rec.note) : '');
       if (rec.available) {
         $('recBtn').className = 'dl';
-        $('recBtn').textContent = T('⬇ 下载') + ' ' + OS_LABEL[det.os];
-        $('recBtn').href = fileUrl(rec);
-        $('recBtn').setAttribute('download', '');
+        if (overseas) {
+          $('recBtn').textContent = '⬇ GitHub ' + T('下载') + ' ' + OS_LABEL[det.os];
+          $('recBtn').href = githubUrl(rec);
+          $('recBtn').removeAttribute('download');
+          $('recBtn').setAttribute('target', '_blank');
+          $('recBtn').setAttribute('rel', 'noopener');
+        } else {
+          $('recBtn').textContent = T('⬇ 下载') + ' ' + OS_LABEL[det.os];
+          $('recBtn').href = fileUrl(rec);
+          $('recBtn').setAttribute('download', '');
+          $('recBtn').removeAttribute('target');
+          $('recBtn').removeAttribute('rel');
+        }
       } else {
         $('recBtn').className = 'dl disabled';
         $('recBtn').textContent = T('该平台尚未发布');
@@ -782,10 +837,12 @@
           '<div class="sub">' + (p.arch === 'arm64' ? 'ARM64' : 'x86_64') + ' · ' + size + '</div>' +
           '<div class="row">' +
             (p.available
-              ? '<span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">' +
-                  '<a class="mini" href="' + fileUrl(p) + '" download>' + T('下载') + '</a>' +
-                  '<a class="mini" href="' + githubUrl(p) + '" target="_blank" rel="noopener" title="GitHub Releases (overseas CDN)">GitHub</a>' +
-                '</span>'
+              ? (overseas
+                  ? '<a class="mini gh" href="' + githubUrl(p) + '" target="_blank" rel="noopener" title="GitHub Releases (overseas CDN)">GitHub ' + T('下载') + '</a>'
+                  : '<span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">' +
+                      '<a class="mini" href="' + fileUrl(p) + '" download>' + T('下载') + '</a>' +
+                      '<a class="mini" href="' + githubUrl(p) + '" target="_blank" rel="noopener" title="GitHub Releases (overseas CDN)">GitHub</a>' +
+                    '</span>')
               : '<span class="mini off">' + T('尚未发布') + '</span>') +
           '</div>';
         wrap.appendChild(el);
