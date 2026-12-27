@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLang } from '../context/LanguageContext.jsx';
+import LangToggle from './LangToggle';
 
 const MAIN_ROWS = [
   [
@@ -318,7 +319,7 @@ function KeyTestPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 bg-gradient-to-br from-slate-50 via-white to-indigo-50/30">
-      <div className="bg-white/80 backdrop-blur-sm border-b border-gray-200 px-6 py-3 flex items-center justify-between sticky top-0 z-20">
+      <div className="bg-white/80 backdrop-blur-sm border-b border-gray-200 px-6 py-3 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-20">
         <div className="flex items-center gap-4">
           <button className="text-base text-gray-400 hover:text-indigo-600 transition-colors cursor-pointer font-medium" onClick={() => navigate('/')}>{t('← 返回')}</button>
           <span className="text-lg font-bold text-gray-800">{t('按键测试')}</span>
@@ -340,9 +341,7 @@ function KeyTestPage() {
           <button onClick={() => setSoundEnabled(v => !v)} className={`px-4 py-1.5 text-sm font-semibold border-2 rounded-lg transition-colors cursor-pointer ${soundEnabled ? 'border-emerald-300 text-emerald-600 bg-emerald-50 hover:bg-emerald-100' : 'border-gray-300 text-gray-400 bg-gray-50 hover:bg-gray-100'}`}>
             {soundEnabled ? '🔊 声音开' : '🔕 声音关'}
           </button>
-          <button onClick={toggleLang} className="px-4 py-1.5 text-sm font-semibold border-2 border-gray-300 rounded-lg text-gray-600 hover:border-indigo-400 hover:text-indigo-600 transition-colors cursor-pointer bg-white">
-            {lang === 'zh' ? 'English' : '中文'}
-          </button>
+          <LangToggle />
         </div>
       </div>
 
