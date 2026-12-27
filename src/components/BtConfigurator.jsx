@@ -7,6 +7,7 @@ import { fetchActionSummary, toSlotMap } from '../services/action-slots';
 import { useNavigate } from 'react-router-dom';
 import { useDevice } from '../context/DeviceContext.jsx';
 import { useLang } from '../context/LanguageContext.jsx';
+import LangToggle from './LangToggle';
 import {
   BT_MOD_TOKENS, BT_MEDIA_KEYS, BT_MOUSE_ACTIONS, BT_LED_MODES, BT_LED_COLORS,
   BT_KEYCODE_LABELS,
@@ -1211,7 +1212,7 @@ export default function BtConfigurator() {
         onConfirm={handleCopyToAllLayers}
       />
       {/* ---- 顶部状态栏 ---- */}
-      <div className="bg-white/80 backdrop-blur-sm border-b border-gray-200 px-6 py-3 flex items-center justify-between sticky top-0 z-20 rounded-xl shadow-sm mb-4">
+      <div className="bg-white/80 backdrop-blur-sm border-b border-gray-200 px-6 py-3 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-20 rounded-xl shadow-sm mb-4">
         <div className="flex items-center gap-4">
           <button className="text-base text-gray-400 hover:text-indigo-600 transition-colors cursor-pointer" onClick={handleGoBack}>{t('← 返回')}</button>
           <div className={`w-2.5 h-2.5 rounded-full ${isConnected ? 'bg-green-500' : 'bg-red-500'}`} />
@@ -1239,10 +1240,7 @@ export default function BtConfigurator() {
             {lang === 'en' ? '📄 Export Log' : '📄 导出日志'}
           </button>
           <ForceUpdateButton compact />
-          <button onClick={toggleLang}
-            className="px-3 py-1 text-sm font-semibold border-2 border-gray-300 rounded-lg text-gray-600 hover:border-indigo-400 hover:text-indigo-600 transition-colors cursor-pointer bg-white">
-            {lang === 'zh' ? 'English' : '中文'}
-          </button>
+          <LangToggle />
         </div>
       </div>
 
